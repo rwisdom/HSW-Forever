@@ -85,6 +85,11 @@ between fights too, so a pull started on half a bar starts there. A fight's shar
 count rose over the fight, divided by maximum mana and kept between 0 and 1. A short pull that
 barely touches the pool gives Intellect little; a total adds the shares of its fights.
 
+Spirit regen and MP5 are not scaled that way: they are credited for the whole fight, as if every
+point of mana they gave became another filler heal. Read them as what the stat is worth when mana is
+the limit. In a fight you end with mana to spare they read too high. The fight's length does not
+move them; how often you heal does: the fewer heals a minute, the higher they read.
+
 Crit is shown and exported per 1% of crit chance, as item tooltips word it ("Improves your chance to
 get a critical strike by 1.0%"); Pawn counts each percent on a tooltip as one point, so the exported
 scale prices such an item correctly. Underneath, 1% is 14 crit rating, one rating for melee and
