@@ -8,6 +8,12 @@ CHAIN = 10623       # Chain Heal R3
 WATER_SHIELD = 408510
 
 
+def later_crit(lua, addon):
+    """A Healing Wave crit some seconds after the last heal: a cast of its own, not a hit in the same frame."""
+    lua.execute("STUB.time = STUB.time + 3")
+    heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
+
+
 class RestoShamanTests(unittest.TestCase):
     def test_parser_and_info_registered(self):
         _, addon, _ = start("SHAMAN", RESTO, FILES)
@@ -63,28 +69,42 @@ class RestoShamanTests(unittest.TestCase):
         self.assertEqual(seg.manaRestore, 0)                    # no shield up
         bt = addon.BuffTracker
         bt.MarkCast(bt, WATER_SHIELD, 600, 3)
-        heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
+        later_crit(lua, addon)
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 2))   # 2% of 3000, and the crit spent a globe
-        heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
-        heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
+        later_crit(lua, addon)
+        later_crit(lua, addon)
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (180, 0))
-        heal(addon, "SPELL_HEAL", HW, 1500, crit=True)          # no globe left: nothing more, though the 10 min have not run out
+        later_crit(lua, addon)                                  # no globe left: nothing more, though the 10 min have not run out
         self.assertEqual(seg.manaRestore, 180)
+
+    def test_two_crits_in_one_instant_take_one_globe(self):
+        # Tooltip: "Only one globe will activate every few seconds." A Chain Heal's hits land in one frame;
+        # two of them crit gave one return, not two (Krol'dok Stronghold 2026-12-01: the mana count read
+        # 136 too low a pair, one return being 76). How long the wait is has not been timed (checklist B12).
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)         # max mana 3000
+        bt = addon.BuffTracker
+        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
+        count(addon, "SPELL_HEAL", CHAIN, crit=True)
+        count(addon, "SPELL_HEAL", CHAIN, crit=True)            # the same frame
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 2))   # one return, and the second globe stays
+        lua.execute("STUB.time = STUB.time + 1")
+        count(addon, "SPELL_HEAL", CHAIN, crit=True)            # a later crit takes the next
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (120, 1))
 
     def test_a_crit_that_takes_the_last_globe_counts_an_emptied_shield(self):
         lua, addon, seg = start("SHAMAN", RESTO, FILES)
         bt = addon.BuffTracker
         bt.MarkCast(bt, WATER_SHIELD, 600, 3)
         for _ in range(2):
-            heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
+            later_crit(lua, addon)
         self.assertEqual(seg.shieldsEmptied, 0)                 # a globe is left
-        heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
+        later_crit(lua, addon)
         self.assertEqual(seg.shieldsEmptied, 1)
-        heal(addon, "SPELL_HEAL", HW, 1500, crit=True)          # no shield: nothing to empty
+        later_crit(lua, addon)                                  # no shield: nothing to empty
         self.assertEqual(seg.shieldsEmptied, 1)
         bt.MarkCast(bt, WATER_SHIELD, 600, 4)                   # recast, with the item that adds a globe
         for _ in range(4):
-            heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
+            later_crit(lua, addon)
         self.assertEqual(seg.shieldsEmptied, 2)
         self.assertEqual(addon.SegmentManager.Get(addon.SegmentManager, "Total").shieldsEmptied, 2)
 

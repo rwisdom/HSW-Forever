@@ -32,9 +32,16 @@ local function CriticalStrike(ev, s, heal, destUnit, C, CB, seg)
 end
 
 -- The mana Water Shield actually returns on this crit while a globe remains (2% of max mana).
+-- "Only one globe will activate every few seconds": a second crit in the same instant (a Chain
+-- Heal's hits land in one frame) gets nothing and leaves its globe. The wait itself has not been
+-- timed (checklist B12), so a crit in a later frame still takes one.
+local lastReturn; -- GetTime() of the last crit that took a globe
 local function ManaReturn(ev, s, heal, destUnit)
 	local shield = addon.Shaman.WaterShield;
 	if not s.canCrit or addon.BuffTracker:Get(shield) == 0 then return 0 end
+	local now = GetTime();
+	if now == lastReturn then return 0 end
+	lastReturn = now;
 	addon.BuffTracker:UseCharge(shield);
 	if addon.BuffTracker:Get(shield) == 0 then -- the last globe: one more would have been spent too (Totem of Sustaining)
 		addon.SegmentManager:ForEachLive(function(seg) seg.shieldsEmptied = seg.shieldsEmptied + 1 end);
