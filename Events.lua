@@ -135,7 +135,9 @@ local function endFightWithGroup()
 end
 
 function addon.hsw:PLAYER_REGEN_DISABLED()
-	addon.ManaDeficit:SetDrinkRate(0); -- combat ends a drink, and buffs cannot be read from here on
+	-- a drink goes on while the player stays seated (Zul'Farrak 2026-12-03: 12 s into a pull). Buffs
+	-- cannot be read from here on, so the regen rates say when it ends (ManaDeficit:OnRates)
+	addon.ManaDeficit.drinkByRates = true;
 	addon.foughtSinceBuffs = true; -- so Water Shield globes can go unseen (ScanPlayerBuffs)
 	stopCombatPoll(); -- back in combat: the fight is still open, nothing to end
 	addon:StartFight(nil);

@@ -217,12 +217,23 @@ class ManaDeficitTests(unittest.TestCase):
         self.assertAlmostEqual(md.Advance(md, 5), 800)
         addon.ply_flat = 42                                         # now they hold it, beside a buff of 2
         self.assertAlmostEqual(md.Advance(md, 10), 590)             # 40 and 2, not 82
-        md.SetDrinkRate(md, 0, 10)                                  # a pull while seated ends the drink; the rates still hold it
+        md.SetDrinkRate(md, 0, 10)                                  # stood up, the buff is gone; the rates still hold it
         self.assertAlmostEqual(md.Advance(md, 20), 570)             # only the buff
         addon.ply_flat = 2; md.OnRates(md)                          # read again: they have let go of it
         self.assertEqual(md.endedDrink, 0)
         addon.ply_flat = 42                                         # so a flat 42 later on is all buff
         self.assertAlmostEqual(md.Advance(md, 30), 150)
+
+    def test_a_drink_in_a_fight_ends_when_the_rates_cannot_be_read(self):
+        _, addon, md = self.md()
+        addon.ply_regen_base = 0; addon.ply_flat = 40
+        md.Spend(md, 1000, 0)
+        md.SetDrinkRate(md, 40, 0)
+        md.drinkByRates = True                                      # a pull while seated (PLAYER_REGEN_DISABLED)
+        md.OnRates(md, True)                                        # read, and they hold it: it goes on
+        self.assertEqual(md.drinkRate, 40)
+        md.OnRates(md, False)                                       # secret: nothing says when he stands up, so it ends here
+        self.assertEqual(md.drinkRate, 0)
 
     def test_scan_sums_drinks_and_buffs_and_keeps_the_rates_while_buffs_are_hidden(self):
         lua, _, md = self.md('STUB.spellDesc[430] = "Restores 420 mana over 21 sec."; STUB.spellDesc[1243] = "Increases Stamina by 3."'

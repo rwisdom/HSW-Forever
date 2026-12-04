@@ -74,9 +74,14 @@ function ManaDeficit:HeldBuffRate()
 	return held;
 end
 
--- The regen rates were read anew: once they no longer hold a drink that has ended it is
--- forgotten, and a flat part of that size later on is a buff.
-function ManaDeficit:OnRates()
+-- The regen rates were asked for anew (`read`: they could be read). A drink the pull found the
+-- player seated with (drinkByRates) ends once they no longer hold it: he stood up. Rates that
+-- cannot be read say nothing of that, so it ends there. Once they no longer hold a drink that has
+-- ended it is forgotten, and a flat part of that size later on is a buff.
+function ManaDeficit:OnRates(read)
+	if self.drinkByRates and self.drinkRate > 0 and (not read or flatInRates() < self.drinkRate - 0.05) then
+		self:SetDrinkRate(0);
+	end
 	if self.endedDrink > 0 and flatInRates() < self.endedDrink - 0.05 then self.endedDrink = 0 end
 end
 
@@ -232,7 +237,7 @@ local function readText(spellID)
 	return true;
 end
 
--- A drink: it ends when combat starts.
+-- A drink: it ends when the player stands up, which a pull need not make him do.
 function ManaDeficit.DrinkRateOf(spellID)
 	if not readText(spellID) then return nil end
 	return drinkRates[spellID] + drinkShares[spellID] * (addon.ply_maxmana or 0);
@@ -316,8 +321,8 @@ end
 
 -- The player's buffs (UNIT_AURA, PLAYER_ENTERING_WORLD): the drink rate is the sum over the buffs
 -- up, `buffs` the rates of the lasting ones, `spring` Mana Spring's. In combat the client refuses
--- aura reads and all stay what they were: the drink 0 since the pull, a blessing as last seen (one
--- cast or run out mid-fight is missed).
+-- aura reads and all stay what they were: a drink until the regen rates let go of it (OnRates), a
+-- blessing as last seen (one cast or run out mid-fight is missed).
 function ManaDeficit:ScanBuffs(now)
 	now = now or GetTime();
 	local drink, lasting, spring, tideUp = 0, {}, false, false;
@@ -351,6 +356,7 @@ function ManaDeficit:ScanBuffs(now)
 		end
 		spring = spring or auraName(id) == "Mana Spring";
 	end
+	self.drinkByRates = nil; -- buffs read again: from here they say whether a drink is up
 	self:SetDrinkRate(drink, now); -- the time so far ran at the old rates
 	if not tideUp then
 		-- readable, and no Mana Tide buff: one seen before is gone (the totem ran out, or the player

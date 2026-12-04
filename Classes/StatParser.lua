@@ -93,7 +93,8 @@ function addon:UpdatePlayerStats()
 	-- drink while seated and a buff the client counts (Might of Stormwind's 10 MP5; seen 2026-11-11).
 	-- Spirit alone gives SpiritRegen, so what the base rate holds above it is that flat part (never
 	-- less than the gear MP5 read from the items). Taken out of both, what is left is Spirit regen
-	-- and its casting share, which includes regen talents and Innervate. The flat part is not
+	-- and its casting share, which includes regen talents. An Innervate is not in the rates on
+	-- Forever (Zul'Farrak 2026-12-03: about 2,860 mana in one fight, none of it here). The flat part is not
 	-- taken from the drink's text: the rates pick a drink up and let it go on their own time
 	-- (a pull while seated left 64.93 / 57.36 behind for 15.13 / 7.56, 2026-11-13). Blessing of
 	-- Wisdom is not in the rates at all.
@@ -104,7 +105,7 @@ function addon:UpdatePlayerStats()
 	self.ply_regen_base = base and math.max(base - self.ply_flat, 0) or self.ply_regen_base or 0;
 	self.ply_regen_cast = casting and math.max(casting - self.ply_flat, 0) or self.ply_regen_cast or 0;
 	self.ply_castpct = self.ply_regen_base > 0 and math.min(self.ply_regen_cast / self.ply_regen_base, 1) or 0;
-	self.ManaDeficit:OnRates();
+	self.ManaDeficit:OnRates(base ~= nil);
 	local intmult = 1;
 	for talent, perRank in pairs(IntTalents) do
 		intmult = intmult + perRank * self:GetTalentRank(talent);

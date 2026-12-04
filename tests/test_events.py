@@ -382,15 +382,29 @@ class UnitEvents(unittest.TestCase):
         fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g", EARTH_SHOCK)  # no cost known, restores nothing
         self.assertEqual(addon.ManaDeficit.deficit, 220)
 
-    def test_a_drink_buff_sets_the_rate_and_combat_ends_it(self):
+    def test_a_drink_the_rates_do_not_hold_ends_at_the_first_read_after_the_pull(self):
         lua, addon, seg = start(SHAMAN, 264, extra='STUB.spellDesc[430] = "Restores 420 mana over 21 sec."')
+        md = addon.ManaDeficit
         addon.inCombat = False
         lua.execute("STUB.auras = { { id = 430 } }")
         fire(addon, "UNIT_AURA", "player")
-        self.assertAlmostEqual(addon.ManaDeficit.drinkRate, 20)
+        self.assertAlmostEqual(md.drinkRate, 20)
         lua.execute("function HSW_TEST_ADDON:StartFight() end")              # DisplayPanel.lua is not loaded here
         addon.hsw.PLAYER_REGEN_DISABLED(addon.hsw)
-        self.assertEqual(addon.ManaDeficit.drinkRate, 0)
+        self.assertAlmostEqual(md.drinkRate, 20)                             # the pull by itself does not end it
+        fire(addon, "UNIT_POWER_UPDATE", "player", "MANA")                   # the rates (base 10, cast 3) hold no drink: he stood up
+        self.assertEqual(md.drinkRate, 0)
+
+    def test_a_drink_after_a_fight_is_the_buff_scans_again_not_the_rates(self):
+        lua, addon, seg = start(SHAMAN, 264, extra='STUB.spellDesc[430] = "Restores 420 mana over 21 sec."')
+        md = addon.ManaDeficit
+        addon.inCombat = False
+        lua.execute("function HSW_TEST_ADDON:StartFight() end")              # DisplayPanel.lua is not loaded here
+        addon.hsw.PLAYER_REGEN_DISABLED(addon.hsw)                           # a fight, no drink
+        lua.execute("STUB.auras = { { id = 430 } }")
+        fire(addon, "UNIT_AURA", "player")                                   # after it: seated, the buff reads
+        fire(addon, "UNIT_POWER_UPDATE", "player", "MANA")                   # the rates do not hold it yet
+        self.assertAlmostEqual(md.drinkRate, 20)
 
     def test_a_mana_buff_is_seen_out_of_combat_and_kept_through_the_fight(self):
         # Blessing of Wisdom, seen in game 2026-11-12: 18 mana every 5 seconds, not in GetManaRegen()
@@ -439,16 +453,22 @@ class UnitEvents(unittest.TestCase):
         at_pull = seated - 10 * (13.75 + drink)
         self.assertAlmostEqual(md.deficit, at_pull)                          # the drink once, not twice
         lua.execute("function HSW_TEST_ADDON:StartFight() self:UpdatePlayerStats() end")   # DisplayPanel.lua is not loaded here
-        addon.hsw.PLAYER_REGEN_DISABLED(addon.hsw)                           # pulled while seated: the rates still carry the drink
-        self.assertEqual(md.drinkRate, 0)
+        # Pulled while seated: the drink goes on (Zul'Farrak 2026-12-03: seated 12 s into a pull, 1,410 mana the
+        # count missed). Buffs cannot be read in a fight; the rates still carry the drink, and say when it ends.
+        addon.hsw.PLAYER_REGEN_DISABLED(addon.hsw)
+        self.assertAlmostEqual(md.drinkRate, drink)
         self.assertAlmostEqual(addon.ply_regen_base, 13.75)
         self.assertAlmostEqual(addon.ply_castpct, 0.5)
+        lua.execute("STUB.time = 24")
+        fire(addon, "UNIT_POWER_UPDATE", "player", "MANA")
+        self.assertAlmostEqual(md.deficit, at_pull - 4 * (13.75 + drink))    # still seated, still drinking
+        lua.execute("STUB.time = 26; STUB.regen = { base = 13.75, cast = 6.875 }")
+        fire(addon, "UNIT_POWER_UPDATE", "player", "MANA")                   # stood up: the rates let go of it
+        self.assertEqual((md.drinkRate, md.endedDrink), (0, 0))
+        self.assertAlmostEqual(md.deficit, at_pull - 6 * (13.75 + drink))    # counted up to the read that showed it
         lua.execute("STUB.time = 30")
         fire(addon, "UNIT_POWER_UPDATE", "player", "MANA")
-        self.assertAlmostEqual(md.deficit, at_pull - 10 * 13.75)             # and for the count the drink is over
-        lua.execute("STUB.regen = { base = 13.75, cast = 6.875 }")
-        fire(addon, "UNIT_POWER_UPDATE", "player", "MANA")                   # the rates let go of it
-        self.assertEqual(md.endedDrink, 0)
+        self.assertAlmostEqual(md.deficit, at_pull - 6 * (13.75 + drink) - 4 * 13.75)
 
     def test_regen_rates_change_after_the_deficit_is_brought_up_to_date(self):
         lua, addon, seg = start()                                            # stub regen: base 10, cast 3
