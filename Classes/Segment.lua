@@ -50,6 +50,10 @@ function Segment.Create(id)
 	self.totemMana = 0;         -- mana paid on casts whose spell name ends in "Totem" (Events.lua)
 	self.manaTideMana = 0;      -- mana the shaman's own Mana Tide Totem casts restored to the shaman (Events.lua)
 	self.shieldsEmptied = 0;    -- times a heal crit spent Water Shield's last globe (Parsers/RestoShaman.lua)
+	self.shieldMana = 0;        -- mana Water Shield returned on heal crits: manaRestore less the globes that went to hits (Parsers/RestoShaman.lua)
+	self.shieldReturns = 0;     -- and how many crits returned it
+	self.critHits = 0;          -- a fight's hits that can crit, as priced (StatParser:ApplyTotals)
+	self.critsLanded = 0;       -- and how many of them crit
 	return self;
 end
 

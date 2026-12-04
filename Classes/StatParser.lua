@@ -188,7 +188,8 @@ local StatParser = {};
 --   CritChance(ev, s, destUnit, C) -> C             per-spell crit chance (talents, buffs)
 --   CritBonus(ev, s, destUnit, CB) -> CB            per-spell crit healing bonus (Holy Power)
 --   FlatBonus(ev, s, destUnit) -> amount            fixed part of one heal that +Healing did not produce (Oath of Light)
---   CriticalStrike(ev, s, heal, destUnit, C, CB, seg) -> extra crit value of one hit of `heal` (mana returned on crit)
+--   CriticalStrike(ev, s, heal, destUnit, C, CB, seg, fight) -> extra crit value of one hit of `heal` (mana returned on crit);
+--                                                   `seg` is credited, `fight` is the fight being priced (seg, or the fight behind a total)
 --   Intellect(ev, s, heal, destUnit, _SP, seg) -> extra Int value (Int -> +Healing talents)
 --   Spirit(ev, s, heal, destUnit, _SP, seg) -> extra Spirit value (Spirit -> +Healing talents)
 --   ManaReturn(ev, s, heal, destUnit) -> mana this crit returned (Illumination, Water Shield)
@@ -280,7 +281,7 @@ function StatParser:Allocate(ev, s, heal, n, destUnit, f, SP, C, CB, H, segments
 	local spiritmult = addon.ply_spiritmult or 1;
 
 	for _, seg in ipairs(segments) do
-		local c  = f.CriticalStrike and f.CriticalStrike(ev, s, heal / n, destUnit, C, CB, seg) * n or 0; -- per hit
+		local c  = f.CriticalStrike and f.CriticalStrike(ev, s, heal / n, destUnit, C, CB, seg, segments[1]) * n or 0; -- per hit
 		local i  = f.Intellect and f.Intellect(ev, s, heal, destUnit, _SP, seg) or 0;
 		local sp = f.Spirit and f.Spirit(ev, s, heal, destUnit, _SP, seg) or 0;
 		seg:AllocateHeal(_SP, _C + c, _H, ((_C + c) / addon.IntPerCrit + i) * intmult, sp * spiritmult, s.spellID);
@@ -369,7 +370,7 @@ function StatParser:ApplyTotals(seg, totals)
 	local segments = { seg, addon.SegmentManager:Get("Total"), addon.SegmentManager:ClassTotal(seg) }; -- a nil class total ends the list
 	local sp = addon.ply_sp or 0;
 	local excludeCd = addon.hsw.db.global.excludeRaidHealingCooldowns;
-	local parts = {}; -- { ev, s, normalised, hits, destUnit } per spell part, priced once every total is credited
+	local parts = {}; -- { ev, s, normalised, hits, destUnit, crits } per spell part, priced once every total is credited
 
 	for spellID, T in pairs(totals) do
 		local s = addon.Spells:Get(spellID);
@@ -400,14 +401,19 @@ function StatParser:ApplyTotals(seg, totals)
 			if Td > 0 then
 				logTotal(seg, s, Td);
 				self:CreditHealing(s, Td, segments);
-				parts[#parts + 1] = { "SPELL_HEAL", s, Td * d.n / (d.n + d.crit * CB), d.n, destUnit };
+				parts[#parts + 1] = { "SPELL_HEAL", s, Td * d.n / (d.n + d.crit * CB), d.n, destUnit, d.crit };
 			end
 			if Tt > 0 then
 				logTotal(seg, s, Tt);
 				self:CreditHealing(s, Tt, segments);
-				parts[#parts + 1] = { "SPELL_PERIODIC_HEAL", s, Tt * t.n / (t.n + t.crit * CB), t.n, destUnit };
+				parts[#parts + 1] = { "SPELL_PERIODIC_HEAL", s, Tt * t.n / (t.n + t.crit * CB), t.n, destUnit, t.crit };
 			end
 		end
+	end
+	-- what a parser spreads a fight-wide crit effect over, and how many of those hits crit (Water Shield's returns)
+	seg.critHits, seg.critsLanded = 0, 0;
+	for _, p in ipairs(parts) do
+		if p[2].canCrit then seg.critHits, seg.critsLanded = seg.critHits + p[4], seg.critsLanded + p[6] end
 	end
 	for _, p in ipairs(parts) do
 		self:PriceHealing(p[1], p[2], p[3], p[4], p[5], f, segments);

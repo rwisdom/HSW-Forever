@@ -4,7 +4,7 @@ addon.SpecInfo = addon.SpecInfo or {};
 addon.SpecInfo[addon.SpellType.SHAMAN] = {
 	{
 		key = "Resto Shaman",
-		value = "Crit includes the mana Water Shield returns on heal crits (2% of max mana, valued at filler healing-per-mana) while the shield is up; the returned mana also comes off the filler mana spent. Intellect includes Mental Quickness (Healing from Int). Riptide's Chain Heal bonus and Healing Way are captured automatically from the heal amounts. Healing Stream Totem ticks carry the coefficient measured in game (0.016 a tick) and cannot crit. Earthfury: with 5 pieces the average mana returned comes off the Healing Wave and Lesser Healing Wave cost; with 8 pieces Healing Wave jumps are credited to Healing Wave.",
+		value = "Crit includes the mana Water Shield returned on the fight's heal crits (2% of max mana a globe, valued at filler healing-per-mana): one percent more crit is worth that mana over a hundred times your crit chance, times the share of the fight's crits that found a globe (one more crit also empties the shield sooner). Recast the shield whenever it is below three globes and that share stays near one. The returned mana also comes off the filler mana spent. Intellect includes Mental Quickness (Healing from Int). Riptide's Chain Heal bonus and Healing Way are captured automatically from the heal amounts. Healing Stream Totem ticks carry the coefficient measured in game (0.016 a tick) and cannot crit. Earthfury: with 5 pieces the average mana returned comes off the Healing Wave and Lesser Healing Wave cost; with 8 pieces Healing Wave jumps are credited to Healing Wave.",
 	},
 	{
 		key = "Values",
@@ -24,11 +24,22 @@ end
 --[[----------------------------------------------------------------------------
 	Water Shield: a heal crit restores 2% of max mana while a globe remains, and
 	spends the globe (three to a cast, four with an item that adds one; hits on the shaman spend them too).
-	Value per 1% crit = 0.01 * 0.02 * maxMana * HPM.
+	Not every crit finds a globe (Zul'Farrak 2026-12-03: 152 of 209), so crit is worth the mana
+	the fight's crits were in fact returned: at crit chance C that mana grows by 1 / (100 * C) of
+	itself for 1% more crit, were one more crit to find a globe as often as the others did
+	(`found`, returns over crits). It does not quite: it also takes a globe a later crit would
+	have had. With the shield recast D seconds after it empties, returns come at
+	3L / (3 + L * D) for L crits a second, `found` is 3 / (3 + L * D), and one more crit a
+	second adds found ^ 2 returns. A recast as soon as a globe is gone misses fewer, and the
+	form holds there as `found` nears 1; it holds to first order for crits of one Chain Heal
+	landing in one instant as well. So:
+	value per 1% crit = returned mana / (100 * C) * found * HPM over the fight, spread evenly
+	over its hits that can crit.
 ------------------------------------------------------------------------------]]
-local function CriticalStrike(ev, s, heal, destUnit, C, CB, seg)
-	if not s.canCrit or addon.BuffTracker:Get(addon.Shaman.WaterShield) == 0 then return 0 end
-	return 0.01 * 0.02 * (addon.ply_maxmana or 0) * seg:GetFillerHPM();
+local function CriticalStrike(ev, s, heal, destUnit, C, CB, seg, fight)
+	if not s.canCrit or C <= 0 or fight.critHits == 0 or fight.critsLanded == 0 then return 0 end
+	local found = math.min(fight.shieldReturns / fight.critsLanded, 1);
+	return fight.shieldMana * found / fight.critHits / (100 * C) * seg:GetFillerHPM();
 end
 
 -- The mana Water Shield actually returns on this crit while a globe remains (2% of max mana).
@@ -43,10 +54,13 @@ local function ManaReturn(ev, s, heal, destUnit)
 	if now == lastReturn then return 0 end
 	lastReturn = now;
 	addon.BuffTracker:UseCharge(shield);
-	if addon.BuffTracker:Get(shield) == 0 then -- the last globe: one more would have been spent too (Totem of Sustaining)
-		addon.SegmentManager:ForEachLive(function(seg) seg.shieldsEmptied = seg.shieldsEmptied + 1 end);
-	end
-	return 0.02 * (addon.ply_maxmana or 0);
+	local emptied = addon.BuffTracker:Get(shield) == 0; -- the last globe: one more would have been spent too (Totem of Sustaining)
+	local mana = 0.02 * (addon.ply_maxmana or 0);
+	addon.SegmentManager:ForEachLive(function(seg)
+		if emptied then seg.shieldsEmptied = seg.shieldsEmptied + 1 end
+		seg.shieldMana, seg.shieldReturns = seg.shieldMana + mana, seg.shieldReturns + 1;
+	end);
+	return mana;
 end
 
 --[[----------------------------------------------------------------------------

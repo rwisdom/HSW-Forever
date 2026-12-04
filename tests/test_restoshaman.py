@@ -29,32 +29,53 @@ class RestoShamanTests(unittest.TestCase):
         self.assertAlmostEqual(seg.t.int, crit_per_pct(amount) / 28.2 + 0.30 * 0.857 * crits(0.17))
         self.assertEqual(seg.t.spirit, 0)
 
-    def test_water_shield_crit_mana(self):
-        lua, addon, seg = start("SHAMAN", RESTO, FILES)         # max mana 3000
-        seg.IncFillerCasts(seg, 620)
-        heal(addon, "SPELL_HEAL", HW, 1000)                     # HPM 1000/620, no shield -> no extra
-        self.assertAlmostEqual(seg.t.crit, crit_per_pct(1000))
-        set_auras(lua, WATER_SHIELD)
-        heal(addon, "SPELL_HEAL", CHAIN, 1000)                  # HPM now 2000/620
-        shield = 0.01 * 0.02 * 3000 * (2000 / 620)
-        self.assertAlmostEqual(seg.t.crit, crit_per_pct(2000) + shield)
-        self.assertAlmostEqual(seg.t.int, (crit_per_pct(2000) + shield) / 28.2 + 0.30 * seg.t.heal)   # crit from Int spends globes too
-        ttl =addon.SegmentManager.Get(addon.SegmentManager, "Total")
-        self.assertAlmostEqual(ttl.t.crit, crit_per_pct(2000))   # Total: no filler mana -> HPM 0
-
-    def test_a_fight_of_several_hits_counts_the_shield_on_each_at_the_fights_hpm(self):
-        lua, addon, seg = start("SHAMAN", RESTO, FILES)
-        set_auras(lua, WATER_SHIELD)
-        for _ in range(10):
+    def test_crit_is_worth_the_water_shield_mana_the_fights_crits_returned(self):
+        # Zul'Farrak 2026-12-03: 152 of 209 crits found a globe, and fights were priced as if every crit did
+        # (a globe left at the end) or none did (Antu'sul: 14 crits, 6 returns, no shield part at all).
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)         # max mana 3000, Nature crit 12% + 5%
+        bt = addon.BuffTracker
+        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
+        for i in range(10):
             seg.IncFillerCasts(seg, 620)
-            count(addon, "SPELL_HEAL", HW)
+            lua.execute("STUB.time = STUB.time + 3")
+            count(addon, "SPELL_HEAL", HW, crit=i < 4)          # four crits: three find a globe, the fourth none
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (180, 0))   # and the fight ends with none left
+        lua.execute(f"local a = HSW_TEST_ADDON; a.StatParser:ApplyTotals(a.SegmentManager:Get(0), {{ [{HW}] = 12000 }})")
+        hpm = 12000 / (10 * 620 - 180)
+        # one percent more crit: that much more of what crits returned, for the three in four that find a globe.
+        # One more crit also empties the shield sooner, and with a recast when it is seen gone that takes
+        # the same share off again.
+        shield = 180 * hpm / (100 * 0.17) * 3 / 4
+        direct = crit_per_pct(12000 * 10 / (10 + 4 * 0.5))
+        self.assertAlmostEqual(seg.t.crit, direct + shield)
+        self.assertAlmostEqual(seg.t.int, (direct + shield) / 28.2 + 0.30 * seg.t.heal)   # crit from Int returns mana too
+
+    def test_the_shields_part_is_spread_over_the_fights_hits_and_reaches_the_total_at_its_hpm(self):
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)
+        ttl = addon.SegmentManager.Get(addon.SegmentManager, "Total")
+        bt = addon.BuffTracker
+        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
+        for i in range(10):
+            seg.IncFillerCasts(seg, 620); ttl.IncFillerCasts(ttl, 620)
+            lua.execute("STUB.time = STUB.time + 3")
+            count(addon, "SPELL_HEAL", HW, crit=i == 0)         # one crit, one return of 60
         for _ in range(3):                                      # one Chain Heal, three hits
             count(addon, "SPELL_HEAL", CHAIN)
-        seg.IncFillerCasts(seg, 620)
+        ttl.IncFillerCasts(ttl, 6200)                           # the Total holds an earlier fight's mana as well
         # both spells in one pricing, as a fight ends: whichever is priced first, each hit sees the fight's HPM
-        lua.execute(f"local a = HSW_TEST_ADDON; a.StatParser:ApplyTotals(a.SegmentManager:Get(0), {{ [{HW}] = 10000, [{CHAIN}] = 3000 }})")
-        shield = 0.01 * 0.02 * 3000 * (13000 / (11 * 620))      # per hit
-        self.assertAlmostEqual(seg.t.crit, crit_per_pct(13000) + 13 * shield)
+        lua.execute(f"local a = HSW_TEST_ADDON; a.StatParser:ApplyTotals(a.SegmentManager:Get(0), {{ [{HW}] = 10500, [{CHAIN}] = 3000 }})")
+        direct = crit_per_pct(10000 + 3000)
+        shield = 60 * (13500 / (10 * 620 - 60)) / (100 * 0.17)
+        self.assertAlmostEqual(seg.t.crit, direct + shield)
+        self.assertAlmostEqual(seg.spells["Chain Heal"].crit, crit_per_pct(3000) + shield * 3 / 13)   # by hits
+        self.assertAlmostEqual(ttl.t.crit, direct + 60 * (13500 / (20 * 620 - 60)) / (100 * 0.17))   # this fight's return, the Total's HPM
+
+    def test_a_globe_left_at_the_end_is_worth_nothing_to_crit_when_no_crit_took_one(self):
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)
+        set_auras(lua, WATER_SHIELD)
+        seg.IncFillerCasts(seg, 620)
+        heal(addon, "SPELL_HEAL", HW, 1000)
+        self.assertAlmostEqual(seg.t.crit, crit_per_pct(1000))
 
     def test_without_talents(self):
         _, addon, seg = start("SHAMAN", [("Elemental", []), ("Enhancement", []), ("Restoration", [("Purification", 5)])], FILES)
@@ -153,12 +174,11 @@ class RestoShamanTests(unittest.TestCase):
         self.assertEqual(seg.totalHealing, 1251)
         self.assertAlmostEqual(seg.GetFillerHPM(seg), 1057 / 400)
 
-    def test_crit_is_worth_water_shield_mana_only_while_a_globe_remains(self):
+    def test_globes_that_went_to_hits_on_the_shaman_are_not_crit_returns(self):
         lua, addon, seg = start("SHAMAN", RESTO, FILES)
-        bt = addon.BuffTracker
         seg.IncFillerCasts(seg, 620)
-        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
-        for _ in range(3):
-            bt.UseCharge(bt, WATER_SHIELD)
+        addon.inCombat = True
+        addon.CreditWaterShield(addon, 2)                       # two globes gone unseen: mana back, and no crit behind it
+        self.assertEqual(seg.manaRestore, 120)
         heal(addon, "SPELL_HEAL", HW, 1000)
         self.assertAlmostEqual(seg.t.crit, crit_per_pct(1000))   # no shield part
