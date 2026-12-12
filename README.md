@@ -63,7 +63,8 @@ the detected spec, `/hsw stats` the character values in use, `/hsw regen` the Sp
 changes to the mana count (each cast, return, potion and full-bar reset); the last 5,000 are also
 kept in the saved variables (`manaLog` in `HealerStatWeights.lua`). `/hsw discover on`
 narrates fight boundaries and pricing to chat and reports unknown healing spells, unattributed heals
-and fights the meter recorded no healing for. `/hsw start` opens a test segment anywhere and prints
+and fights the meter recorded no healing for; it also writes what two trial reads answer (your
+buffs asked for by spell id on each aura change, a totem's slot on each totem change). `/hsw start` opens a test segment anywhere and prints
 every heal it allocates; `/hsw end` closes it. `/hsw debug` dumps the current segment's counters.
 
 ## How weights are computed

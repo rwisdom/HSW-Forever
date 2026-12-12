@@ -323,6 +323,93 @@ function addon:OnPlayerSpellcast(spellID)
 end
 
 --[[----------------------------------------------------------------------------
+	Discover probes (/hsw discover on). Two reads ForeverAuras makes in combat that
+	this addon does not (its code read 2026-12-04; neither seen in game here): a
+	buff asked for by spell id where the reads by index are refused, and a totem
+	slot's presence. Each writes what the client answered to the discover log;
+	nothing is counted from them.
+------------------------------------------------------------------------------]]
+-- A value for the log: a secret one cannot be printed.
+local function shown(v)
+	if issecretvalue and issecretvalue(v) then return "secret" end
+	return tostring(v);
+end
+
+-- What a by-id aura call answered: no such call, a call that threw, no aura, a secret one, or an
+-- aura with its stacks and whether its end time reads.
+local function auraAnswer(f, ...)
+	if not f then return "no API" end
+	local ok, a = pcall(f, ...);
+	if not ok then return "refused" end
+	if a == nil then return "none" end
+	if issecretvalue and issecretvalue(a) then return "secret" end
+	return "up, stacks " .. shown(a.applications) .. ", end time " .. (shown(a.expirationTime) == "secret" and "secret" or "plain");
+end
+
+-- How secret the client says a spell's aura is, by the level's name (NeverSecret: readable in a fight).
+local function auraSecrecy(spellID)
+	if not (C_Secrets and C_Secrets.GetSpellAuraSecrecy) then return "no API" end
+	local ok, level = pcall(C_Secrets.GetSpellAuraSecrecy, spellID);
+	if not ok then return "refused" end
+	if issecretvalue and issecretvalue(level) then return "secret" end
+	for levelName, v in pairs(Enum.SecrecyLevel or {}) do
+		if v == level then return levelName end
+	end
+	return tostring(level);
+end
+
+-- The buffs asked for: the ones the addon follows or that give mana, as seen while the reads by
+-- index were open (a fight closes them), and Innervate, which comes mid-fight.
+local probeIDs, lastBuffProbe = { [29166] = true }, nil;
+
+-- On UNIT_AURA. The same answers as last time are not said again.
+function addon:ProbeBuffsByID()
+	if not self.discoverSpells then return end
+	local open = true;
+	for i = 1, 40 do
+		local _, _, _, id, blocked = self.Compat.UnitAura("player", i);
+		if blocked then open = false; break end
+		if not id then break end
+		if self.BuffTracker[id] or self.Compat.PlainString((self.Compat.GetSpellInfo(id))) == "Mana Spring"
+			or (self.ManaDeficit.DrinkRateOf(id) or 0) > 0 or (self.ManaDeficit.BuffRateOf(id) or 0) > 0 then
+			probeIDs[id] = true;
+		end
+	end
+	local ids, parts = {}, {};
+	for id in pairs(probeIDs) do ids[#ids + 1] = id end
+	table.sort(ids);
+	for _, id in ipairs(ids) do
+		parts[#parts + 1] = string.format("%d %s: secrecy %s; by unit %s; by player %s", id, shown((self.Compat.GetSpellInfo(id))),
+			auraSecrecy(id), auraAnswer(C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID, "player", id),
+			auraAnswer(C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID, id));
+	end
+	local text = "buffs by id, index reads " .. (open and "open" or "closed") .. ": " .. table.concat(parts, " | ") .. ".";
+	if text ~= lastBuffProbe then
+		lastBuffProbe = text;
+		self:Discover(text);
+	end
+end
+
+-- A totem was set down, replaced, killed or ran out. The slot is read as it stands now; all four
+-- when the event's slot is secret.
+function addon.hsw:PLAYER_TOTEM_UPDATE(_, slot)
+	if not addon.discoverSpells then return end
+	local plain = addon.Compat.PlainNumber(slot);
+	for s = plain or 1, plain or 4 do
+		local ok, have, totemName, start, duration, _, _, spellID = pcall(GetTotemInfo, s);
+		local reads = "refused";
+		if ok then
+			local hidden = "no API";
+			if C_Secrets and C_Secrets.ShouldTotemSlotBeSecret then hidden = shown(C_Secrets.ShouldTotemSlotBeSecret(s)) end
+			reads = string.format("have %s, name %s, start %s, duration %s, spell %s; slot secret: %s",
+				shown(have), shown(totemName), shown(start), shown(duration), shown(spellID), hidden);
+		end
+		addon:Discover(string.format("totem slot %d%s, %s: %s.", s, plain and "" or " (the event's slot was secret)",
+			inCombat("player") and "in combat" or "out of combat", reads));
+	end
+end
+
+--[[----------------------------------------------------------------------------
 	Unit events. Player-only except UNIT_COMBAT, which reports heals on any unit.
 ------------------------------------------------------------------------------]]
 local function AccumulateNow()
@@ -337,6 +424,7 @@ local function UnitEventHandler(_, e, ...)
 	if e == "UNIT_AURA" then
 		AccumulateNow();          -- credit elapsed time at the old casting-regen share (Innervate etc.)
 		addon:ScanPlayerBuffs();
+		addon:ProbeBuffsByID();
 		addon:UpdatePlayerStats();
 	elseif e == "UNIT_STATS" then
 		AccumulateNow();
@@ -399,3 +487,4 @@ addon.hsw:RegisterEvent("CHARACTER_POINTS_CHANGED");
 -- TRAIT_TREE_CURRENCY_INFO_UPDATED (probe 2026-10-07); the other two stay for respec / login paths.
 pcall(addon.hsw.RegisterEvent, addon.hsw, "PLAYER_TALENT_UPDATE");
 pcall(addon.hsw.RegisterEvent, addon.hsw, "TRAIT_TREE_CURRENCY_INFO_UPDATED");
+pcall(addon.hsw.RegisterEvent, addon.hsw, "PLAYER_TOTEM_UPDATE"); -- the discover probe of a totem's slot

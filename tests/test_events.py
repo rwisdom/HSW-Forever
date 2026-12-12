@@ -873,3 +873,63 @@ class OathOfLight(unittest.TestCase):
         self.assertTrue(addon.BuffTracker.TargetHas(addon.BuffTracker, "player", self.OATH))
         lua.execute("STUB.time = 301")
         self.assertFalse(addon.BuffTracker.TargetHas(addon.BuffTracker, "player", self.OATH))
+
+
+class DiscoverProbes(unittest.TestCase):
+    """Two reads ForeverAuras makes in combat (its code read 2026-12-04, not seen in game here): discover
+    mode writes what the client answers, and nothing is counted from them."""
+    WISDOM = 'STUB.spellDesc[19850] = "Places a Blessing on the friendly target, restoring 18 mana every 5 seconds for 1 |4hour:hrs;."'
+    BY_ID = 'BY_ID = {}; C_UnitAuras.GetUnitAuraBySpellID = function(unit, id) return BY_ID[id] end; HSW_TEST_ADDON.discoverSpells = true'
+    SECRET = 'issecretvalue = function(v) return v == "SECRET" end'
+
+    def said(self, addon):
+        return [s.split(" AM ")[1] for s in addon.hsw.db["global"].discoverLog.values()]
+
+    def test_buffs_are_asked_for_by_id_and_again_once_the_index_reads_close(self):
+        lua, addon, seg = start(SHAMAN, 264, extra=self.BY_ID + "; " + self.WISDOM)
+        lua.execute("STUB.auras = { { id = 408510, count = 3 }, { id = 19850 }, { id = 12345 } }"   # 12345: a buff the addon has no use for
+                    "; BY_ID[408510] = { applications = 3, expirationTime = 600 }")
+        fire(addon, "UNIT_AURA", "player")
+        self.assertEqual(self.said(addon), [
+            "buffs by id, index reads open: 19850 spell19850: secrecy no API; by unit none; by player no API"
+            " | 29166 spell29166: secrecy no API; by unit none; by player no API"
+            " | 408510 spell408510: secrecy no API; by unit up, stacks 3, end time plain; by player no API."])
+        lua.execute('C_UnitAuras.GetAuraDataByIndex = function() error("Auras cannot be accessed when secret") end'
+                    "; BY_ID[408510].applications = 2")
+        fire(addon, "UNIT_AURA", "player")
+        self.assertIn("index reads closed: 19850 spell19850", self.said(addon)[1])   # the buffs seen while they were open
+        self.assertIn("by unit up, stacks 2,", self.said(addon)[1])
+        fire(addon, "UNIT_AURA", "player")                                   # the same answers: not said twice
+        self.assertEqual(len(self.said(addon)), 2)
+
+    def test_secret_answers_refusals_and_the_secrecy_level_are_named(self):
+        lua, addon, seg = start(SHAMAN, 264, extra=self.BY_ID + "; " + self.SECRET
+                                + "; Enum.SecrecyLevel = { NeverSecret = 0, ContextuallySecret = 1 }"
+                                "; C_Secrets = { GetSpellAuraSecrecy = function(id) return id == 29166 and 0 or 1 end }"
+                                '; C_UnitAuras.GetPlayerAuraBySpellID = function(id) if id == 29166 then error("refused") end'
+                                ' return { applications = "SECRET", expirationTime = "SECRET" } end')
+        lua.execute('STUB.auras = { { id = 408510, count = 3 } }; BY_ID[408510] = "SECRET"')
+        fire(addon, "UNIT_AURA", "player")
+        self.assertEqual(self.said(addon), [
+            "buffs by id, index reads open: 29166 spell29166: secrecy NeverSecret; by unit none; by player refused"
+            " | 408510 spell408510: secrecy ContextuallySecret; by unit secret; by player up, stacks secret, end time secret."])
+
+    def test_a_totem_update_says_what_its_slot_reads(self):
+        lua, addon, seg = start(SHAMAN, 264, extra=self.SECRET + "; HSW_TEST_ADDON.discoverSpells = true; STUB.combat.player = true"
+                                '; function GetTotemInfo() return true, "Mana Spring Totem", "SECRET", "SECRET", "icon", 1, 5675 end')
+        addon.hsw.PLAYER_TOTEM_UPDATE(addon.hsw, "PLAYER_TOTEM_UPDATE", 3)
+        self.assertEqual(self.said(addon), ["totem slot 3, in combat: have true, name Mana Spring Totem, start secret,"
+                                            " duration secret, spell 5675; slot secret: no API."])
+        lua.execute('function GetTotemInfo() return false, "", 0, 0 end; STUB.combat.player = false'
+                    "; C_Secrets = { ShouldTotemSlotBeSecret = function() return false end }")
+        addon.hsw.PLAYER_TOTEM_UPDATE(addon.hsw, "PLAYER_TOTEM_UPDATE", 3)
+        self.assertEqual(self.said(addon)[1], "totem slot 3, out of combat: have false, name , start 0, duration 0, spell nil; slot secret: false.")
+        lua.execute('function GetTotemInfo() error("refused") end')
+        addon.hsw.PLAYER_TOTEM_UPDATE(addon.hsw, "PLAYER_TOTEM_UPDATE", "SECRET")   # a slot that cannot be read: all four are asked
+        self.assertEqual(self.said(addon)[2:], ["totem slot %d (the event's slot was secret), out of combat: refused." % s for s in (1, 2, 3, 4)])
+
+    def test_the_probes_say_nothing_with_discover_mode_off(self):
+        lua, addon, seg = start(SHAMAN, 264, extra=self.BY_ID + "; HSW_TEST_ADDON.discoverSpells = false")
+        fire(addon, "UNIT_AURA", "player")
+        addon.hsw.PLAYER_TOTEM_UPDATE(addon.hsw, "PLAYER_TOTEM_UPDATE", 3)   # no GetTotemInfo in the stub: it is not called
+        self.assertEqual(self.said(addon), [])
