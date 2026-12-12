@@ -229,7 +229,7 @@ end
 	saved variables (HSW_DB.global.discoverLog), so a run is read from the file after
 	a logout or /reload with no chat copy.
 ------------------------------------------------------------------------------]]
-local DISCOVER_LOG_SIZE = 2000;
+local DISCOVER_LOG_SIZE = 10000;
 
 function addon:Discover(text)
 	if not self.discoverSpells then return end

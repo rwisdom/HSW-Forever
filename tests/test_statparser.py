@@ -422,9 +422,9 @@ class DiscoverLog(unittest.TestCase):
     def test_saved_log_keeps_the_newest_lines(self):
         lua, addon = self.start()
         addon.discoverSpells = True
-        for i in range(2002):
+        for i in range(10002):
             addon.Discover(addon, "line %d" % i)
         saved = self.saved(addon)
-        self.assertEqual(len(saved), 2000)
+        self.assertEqual(len(saved), 10000)
         self.assertTrue(saved[0].endswith(" line 2"), saved[0])
-        self.assertTrue(saved[-1].endswith(" line 2001"), saved[-1])
+        self.assertTrue(saved[-1].endswith(" line 10001"), saved[-1])
