@@ -29,7 +29,7 @@ class SpecDetection(unittest.TestCase):
 
     def test_unsupported(self):
         self.assertIsNone(self.spec(talents("WARRIOR", [("Arms", [("Deflection", 5)])])))
-        self.assertIsNone(self.spec(talents("DRUID", [("Balance", [("Improved Wrath", 5)]), ("Feral Combat", []), ("Restoration", [])])))
+        self.assertIsNone(self.spec(talents("DRUID", [("Balance", [("Starlight Wrath", 5)]), ("Feral Combat", []), ("Restoration", [])])))
 
     def test_no_points_falls_back_to_healing_spec(self):
         # under level 10, or right after a talent reset: no points anywhere, assume the healing spec

@@ -36,6 +36,16 @@ end
 
 local function critPerPoint(ctx, rank) return rank * ctx.seg.t.crit end -- 1% crit on every heal per point
 
+-- Rough: a cast shorter by `cut` seconds is worth what the same percent of haste is worth on that
+-- spell. `other` is what another talent takes off the same cast (the table cast time is before both).
+local function fasterCast(ctx, spellName, cut, other)
+	local r, seg = ctx.spell(spellName), ctx.seg;
+	if r.casts == 0 or seg.fillerHealing <= 0 then return 0 end
+	local cast = r.castTime / r.casts - other;
+	if cast <= cut then return 0 end
+	return 100 * (cast / (cast - cut) - 1) * seg:GetHasteHPCT() * r.healing / seg.fillerHealing;
+end
+
 local talents = {
 	["Tidal Mastery"]      = { fn = critPerPoint },
 	["Thundering Strikes"] = { fn = critPerPoint },
@@ -46,25 +56,27 @@ local talents = {
 		local mult = addon.ply_intmult or 1;
 		return 0.02 * rank * (addon.ply_int or 0) / mult * (ctx.seg.t.int + ctx.seg:GetIntManaValue()) / mult;
 	end },
-	["Purification"] = { fn = function(ctx, rank) return ctx.seg.totalHealing * 0.02 * rank / (1 + 0.02 * rank) end },
+	-- 2% more healing a point; since Blizzard's notes of 12 Dec 2026 a point also takes 0.1 s off
+	-- Healing Wave and Chain Heal, and that part is rough (fasterCast)
+	["Purification"] = { rough = true, fn = function(ctx, rank)
+		return ctx.seg.totalHealing * 0.02 * rank / (1 + 0.02 * rank)
+			+ fasterCast(ctx, "Healing Wave", 0.1 * rank, 0.1 * ctx.rank("Improved Healing Wave"))
+			+ fasterCast(ctx, "Chain Heal", 0.1 * rank, 0);
+	end },
 	["Healing Way"] = { fn = function(ctx, rank)
 		local bonus = HealingWay[rank] or 0.25;
 		return ctx.spell("Healing Wave").healing * bonus / (1 + bonus);
 	end },
-	["Tidal Focus"]  = { fn = function(ctx, rank) return 0.01 * rank * healBaseMana(ctx) * ctx.hpm end },
+	["Tidal Focus"]  = { fn = function(ctx, rank) return 0.02 * rank * healBaseMana(ctx) * ctx.hpm end }, -- 2% a point since Blizzard's notes of 12 Dec 2026 (1% before)
 	["Mindfulness"]  = { fn = function(ctx, rank) return castingRegen(ctx, 0.5 / 3 * rank) end },
 	["Water Shield"] = { fn = function(ctx) return ctx.seg.manaRestore * grossHPM(ctx) end },
 	-- the Healing Stream part only: Mana Spring's mana cannot be seen
 	["Restorative Totems"] = { fn = function(ctx, rank)
 		return ctx.spell("Healing Stream Totem").healing * 0.1 * rank / (1 + 0.1 * rank);
 	end },
-	-- rough: a cast shorter by 0.1 s a point is worth what the same percent of haste is worth on Healing Wave
+	-- rough: 0.1 s a point off Healing Wave, on the cast Purification has already shortened
 	["Improved Healing Wave"] = { rough = true, fn = function(ctx, rank)
-		local hw, seg = ctx.spell("Healing Wave"), ctx.seg;
-		if hw.casts == 0 or seg.fillerHealing <= 0 then return 0 end
-		local cast = hw.castTime / hw.casts; -- table cast time, before the talent
-		if cast <= 0.1 * rank then return 0 end
-		return 100 * (cast / (cast - 0.1 * rank) - 1) * seg:GetHasteHPCT() * hw.healing / seg.fillerHealing;
+		return fasterCast(ctx, "Healing Wave", 0.1 * rank, 0.1 * ctx.rank("Purification"));
 	end },
 	-- rough: its own healing less what its mana would have healed as a filler; the Chain Heal bonus on its target is not separable
 	["Riptide"] = { rough = true, fn = function(ctx)

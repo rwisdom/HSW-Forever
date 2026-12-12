@@ -86,6 +86,7 @@ FIGHT = """
     local lhw = s:Spell("Lesser Healing Wave"); lhw.baseMana, lhw.crit = 1000, 10
     local rt = s:Spell("Riptide"); rt.healing, rt.mana, rt.baseMana = 900, 150, 600
     local hst = s:Spell("Healing Stream Totem"); hst.healing, hst.baseMana = 300, 80
+    local ch = s:Spell("Chain Heal"); ch.healing, ch.casts, ch.castTime = 2000, 4, 10
     local talents = a.Util.GetTalentSnapshot()
     a.TalentValues:PriceTalents(s, 264, talents)
     ROWS = {}
@@ -115,17 +116,18 @@ class RestoShamanValues(unittest.TestCase):
         self.check(self.rows["Ancestral Knowledge"], 0.02 * 5 * (110 / 1.1) * (4 / 1.1) / 2)   # 10 sheet Int, each a gear Int's worth over 1.1
 
     def test_percent_healing_talents(self):
-        self.check(self.rows["Purification"], 11000 * 0.10 / 1.10 / 2)
         self.check(self.rows["Healing Way"], 5000 * 0.25 / 1.25 / 2)
         self.check(self.rows["Restorative Totems"], 300 * 0.5 / 1.5 / 2)
 
     def test_mana_talents(self):
-        self.check(self.rows["Tidal Focus"], 0.05 * (4000 + 1000 + 600) * 2 / 2)     # the totem's 80 is not a healing spell's
+        self.check(self.rows["Tidal Focus"], 0.10 * (4000 + 1000 + 600) * 2 / 2)     # the totem's 80 is not a healing spell's
         self.check(self.rows["Mindfulness"], 0.5 * 10 * 60 * 2 / 2)
         self.check(self.rows["Water Shield"], 120 * (12000 / 6120) / 2)              # the whole return, at healing over all the filler mana
 
     def test_rough_talents(self):
-        self.check(self.rows["Improved Healing Wave"], 20 * 60 * 5000 / 12000 / 2, True)   # 3.0 s to 2.5 s is 20% haste; haste is worth 60 per 1%
+        self.check(self.rows["Improved Healing Wave"], 25 * 60 * 5000 / 12000 / 2, True)   # 2.5 s (Purification's 0.5 s off 3.0) to 2.0 s is 25% haste; haste is worth 60 per 1%
+        # 10% healing, and 0.5 s off Healing Wave (2.5 s with Improved Healing Wave, to 2.0) and Chain Heal (2.5 s to 2.0): 25% haste on each
+        self.check(self.rows["Purification"], (11000 * 0.10 / 1.10 + 25 * 60 * 5000 / 12000 + 25 * 60 * 2000 / 12000) / 2, True)
         self.check(self.rows["Riptide"], (900 - 150 * 2) / 2, True)
         self.check(self.rows["Mana Tide Totem"], 352 * 2 / 2, True)
         self.check(self.rows["Totemic Focus"], 0.25 * 150 / 0.75 * 2 / 2, True)

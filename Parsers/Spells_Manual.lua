@@ -52,11 +52,14 @@ S:Alias(10461, 10463); -- Rank 5
 addon.Priest  = { InnerFocus = 14751, InnerFocusDuration = 60, WeakenedSoul = 6788, WeakenedSoulDuration = 15 };
 addon.Druid   = { Clearcasting = 16870 };
 addon.Shaman  = { WaterShield = 408510, WaterShieldDuration = 600, WaterShieldGlobes = 3, WaterShieldReturn = 0.02 }; -- verified in game 2026-10-21: cast id and aura id are both 408510, 3 charges, 600 s
-addon.Paladin = { OathOfLight = 1328548, OathOfLightDuration = 300 }; -- talent spell (hotfix 2026-10-30); marked on its target at cast (Events.lua)
--- Flat healing the Oath adds on its target (build 70753 tooltip: "up to" these, Classic's Blessing of
--- Light R3 numbers; the "up to" is the Classic downrank penalty on spell ranks learned under level 20,
--- which a 15-point talent never meets). Subtracted before the +Healing derivative (Parsers/HolyPaladin.lua).
-addon.Paladin.OathBonus = { ["Holy Light"] = 400, ["Flash of Light"] = 115, ["Holy Shock"] = 230 };
+addon.Paladin = { OathOfLight = 1328548, OathOfLightDuration = 3600 }; -- talent spell (hotfix 2026-10-30; 1 hour since Blizzard's notes of 12 Dec 2026, 5 min before); marked on its target at cast (Events.lua)
+-- Flat healing the Oath adds on its target, subtracted before the +Healing derivative
+-- (Parsers/HolyPaladin.lua). Blizzard's notes of 12 Dec 2026 (400 / 115 / 230 before): the talent
+-- reads "up to" 600 / 350 / 600, and the export's tooltip of the spell at level 60 reads
+-- 380 / 221 / 380, which is 38/60 of those. Read as the full amount up to level 38 and 38 / level
+-- of it above: a rule inferred from that one pair of texts, not seen in game (checklist C5).
+addon.Paladin.OathBonus = { ["Holy Light"] = 600, ["Flash of Light"] = 350, ["Holy Shock"] = 600 };
+addon.Paladin.OathFullLevel = 38;
 
 --[[----------------------------------------------------------------------------
 	Earthfury set bonuses (seen in game 2026-10-22, Stockade log). addon.ply_earthfury counts the pieces worn.

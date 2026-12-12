@@ -863,7 +863,7 @@ class OathOfLight(unittest.TestCase):
 
     def test_oath_marks_its_target_in_or_out_of_combat_one_at_a_time(self):
         lua, addon, seg = start(extra=PARTY)
-        lua.execute("HSW_TEST_ADDON.inCombat = false")                # sworn before the pull, as a 5 min buff is
+        lua.execute("HSW_TEST_ADDON.inCombat = false")                # sworn before the pull, as a 1 hour buff is
         cast(addon, self.OATH, "Bob Builder")
         self.assertTrue(addon.BuffTracker.TargetHas(addon.BuffTracker, "party1", self.OATH))
         self.assertEqual(seg.fillerManaSpent, 0)                       # no expectation, no filler: out of combat
@@ -871,7 +871,7 @@ class OathOfLight(unittest.TestCase):
         cast(addon, self.OATH)                                         # sworn on the player: Bob loses it
         self.assertFalse(addon.BuffTracker.TargetHas(addon.BuffTracker, "party1", self.OATH))
         self.assertTrue(addon.BuffTracker.TargetHas(addon.BuffTracker, "player", self.OATH))
-        lua.execute("STUB.time = 301")
+        lua.execute("STUB.time = 3601")
         self.assertFalse(addon.BuffTracker.TargetHas(addon.BuffTracker, "player", self.OATH))
 
 

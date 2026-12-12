@@ -12,7 +12,8 @@ local name, addon = ...;
 	been worn. rough marks an estimate (drawn with "~"). A talent with no entry has no
 	healing value.
 	ctx: seg (the segment), hpm (its filler healing per mana), spell(name) (the
-	segment's tallies of a spell, Segment:Spell).
+	segment's tallies of a spell, Segment:Spell), and for talents rank(name) (the
+	points in another talent of the snapshot, 0 when it has none).
 ------------------------------------------------------------------------------]]
 local TalentValues = { specs = {} };
 
@@ -29,7 +30,9 @@ end
 function TalentValues:PriceTalents(seg, specId, talents)
 	local def = self.specs[specId];
 	if not def or seg.t.heal <= 0 then return false end
-	local ctx = context(seg);
+	local ctx, ranks = context(seg), {};
+	for _, talent in ipairs(talents) do ranks[talent.name] = talent.rank end
+	ctx.rank = function(talentName) return ranks[talentName] or 0 end
 	for _, talent in ipairs(talents) do
 		local f = def.talents[talent.name];
 		if f then

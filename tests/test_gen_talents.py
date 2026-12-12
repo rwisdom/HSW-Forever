@@ -14,7 +14,7 @@ class RealData(unittest.TestCase):
         self.assertEqual([n for _, n, _ in tabs["SHAMAN"]], ["Elemental", "Enhancement", "Restoration"])
         text = g.render(tabs)
         for line in ['\t\t["Mindfulness"] = 3,', '\t\t["Meditation"] = 1,', '\t\t["Spiritual Guidance"] = 2,',
-                     '\t\t["Illumination"] = 1,', '\t\t["Reflection"] = 3,', '\t\t["Improved Wrath"] = 1,']:
+                     '\t\t["Illumination"] = 1,', '\t\t["Reflection"] = 3,', '\t\t["Starlight Wrath"] = 1,']:
             self.assertIn(line, text)
         self.assertNotIn("Nature's Grasp", text)   # listed under `removed`: not in Forever
         self.assertTrue(text.startswith("-- GENERATED"))

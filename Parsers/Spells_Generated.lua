@@ -74,15 +74,15 @@ S:Define(19942, T.PALADIN, "Flash of Light", { coeff = 0.429, base = 234, mana =
 S:Define(19943, T.PALADIN, "Flash of Light", { coeff = 0.429, base = 308, mana = 140, cast = 1.5 }); -- Rank 6
 
 -- Holy Shock
-S:Define(1311606, T.PALADIN, "Holy Shock", { coeff = 0.429, base = 114, mana = 160 }); -- Rank 1
-S:Define(20473, T.PALADIN, "Holy Shock", { coeff = 0.429, base = 156, mana = 225 }); -- Rank 2
-S:Define(20929, T.PALADIN, "Holy Shock", { coeff = 0.429, base = 230, mana = 275 }); -- Rank 3
-S:Define(20930, T.PALADIN, "Holy Shock", { coeff = 0.429, base = 320, mana = 325 }); -- Rank 4
+S:Define(1311606, T.PALADIN, "Holy Shock", { coeff = 0.429, base = 274, mana = 160 }); -- Rank 1
+S:Define(20473, T.PALADIN, "Holy Shock", { coeff = 0.429, base = 374, mana = 225 }); -- Rank 2
+S:Define(20929, T.PALADIN, "Holy Shock", { coeff = 0.429, base = 552, mana = 275 }); -- Rank 3
+S:Define(20930, T.PALADIN, "Holy Shock", { coeff = 0.429, base = 768, mana = 325 }); -- Rank 4
 
 -- Light's Vigil
-S:Define(1310911, T.PALADIN, "Light's Vigil", { coeff = 0.143, base = 334, mana = 730, cast = 1.5 }); -- Rank 1
-S:Define(1311590, T.PALADIN, "Light's Vigil", { coeff = 0.143, base = 500, mana = 1000, cast = 1.5 }); -- Rank 2
-S:Define(1311595, T.PALADIN, "Light's Vigil", { coeff = 0.143, base = 704, mana = 1340, cast = 1.5 }); -- Rank 3
+S:Define(1310911, T.PALADIN, "Light's Vigil", { coeff = 0.143, base = 334, mana = 584, cast = 1.5 }); -- Rank 1
+S:Define(1311590, T.PALADIN, "Light's Vigil", { coeff = 0.143, base = 500, mana = 800, cast = 1.5 }); -- Rank 2
+S:Define(1311595, T.PALADIN, "Light's Vigil", { coeff = 0.143, base = 704, mana = 1072, cast = 1.5 }); -- Rank 3
 
 -- Lay on Hands
 S:Define(633, T.PALADIN, "Lay on Hands", { cd = true, canCrit = false }); -- Rank 1 (no coefficient in JSON; tooltip not parsed)
@@ -149,10 +149,10 @@ S:Define(1240826, T.PRIEST, "Prayer of Mending", { base = 298, mana = 305 }); --
 S:Define(1240827, T.PRIEST, "Prayer of Mending", { base = 413, mana = 390 }); -- Rank 3 (no coefficient in JSON)
 
 -- Penance
-S:Define(402174, T.PRIEST, "Penance", { coeff = 0.19, base = 133, coeffTick = 0.19, baseTick = 133, mana = 150, cast = -1, duration = 2, tick = 1 }); -- Rank 1
-S:Define(1240720, T.PRIEST, "Penance", { coeff = 0.19, base = 208, coeffTick = 0.19, baseTick = 208, mana = 220, cast = -1, duration = 2, tick = 1 }); -- Rank 2
-S:Define(1240721, T.PRIEST, "Penance", { coeff = 0.19, base = 279, coeffTick = 0.19, baseTick = 279, mana = 270, cast = -1, duration = 2, tick = 1 }); -- Rank 3
-S:Define(1316995, T.PRIEST, "Penance", { coeff = 0.19, base = 425, coeffTick = 0.19, baseTick = 425, mana = 385, cast = -1, duration = 2, tick = 1 }); -- Rank 4
+S:Define(402174, T.PRIEST, "Penance", { coeff = 0.19, base = 266, coeffTick = 0.19, baseTick = 266, mana = 150, cast = -1, duration = 2, tick = 1 }); -- Rank 1
+S:Define(1240720, T.PRIEST, "Penance", { coeff = 0.19, base = 416, coeffTick = 0.19, baseTick = 416, mana = 220, cast = -1, duration = 2, tick = 1 }); -- Rank 2
+S:Define(1240721, T.PRIEST, "Penance", { coeff = 0.19, base = 558, coeffTick = 0.19, baseTick = 558, mana = 270, cast = -1, duration = 2, tick = 1 }); -- Rank 3
+S:Define(1316995, T.PRIEST, "Penance", { coeff = 0.19, base = 850, coeffTick = 0.19, baseTick = 850, mana = 385, cast = -1, duration = 2, tick = 1 }); -- Rank 4
 
 -- Power Word: Shield
 S:Define(17, T.PRIEST, "Power Word: Shield", { base = 48, mana = 45, canCrit = false }); -- Rank 1 (no coefficient in JSON)
@@ -217,9 +217,9 @@ S:Define(10622, T.SHAMAN, "Chain Heal", { coeff = 0.714, base = 349, mana = 315,
 S:Define(10623, T.SHAMAN, "Chain Heal", { coeff = 0.714, base = 506, mana = 405, cast = 2.5, targets = 3 }); -- Rank 3
 
 -- Riptide
-S:Define(408521, T.SHAMAN, "Riptide", { coeffTick = 0.1, baseTick = 89, mana = 150, duration = 15, tick = 3 }); -- Rank 1
-S:Define(1239242, T.SHAMAN, "Riptide", { coeffTick = 0.1, baseTick = 115, mana = 180, duration = 15, tick = 3 }); -- Rank 2
-S:Define(1239243, T.SHAMAN, "Riptide", { coeffTick = 0.1, baseTick = 161, mana = 230, duration = 15, tick = 3 }); -- Rank 3
+S:Define(408521, T.SHAMAN, "Riptide", { coeffTick = 0.2, baseTick = 89, mana = 150, duration = 15, tick = 3 }); -- Rank 1
+S:Define(1239242, T.SHAMAN, "Riptide", { coeffTick = 0.2, baseTick = 115, mana = 180, duration = 15, tick = 3 }); -- Rank 2
+S:Define(1239243, T.SHAMAN, "Riptide", { coeffTick = 0.2, baseTick = 161, mana = 230, duration = 15, tick = 3 }); -- Rank 3
 
 -- Healing Stream Totem
 S:Define(5394, T.SHAMAN, "Healing Stream Totem", { baseTick = 5, mana = 40, duration = 300, tick = 2, party = true }); -- Rank 1 (no coefficient in JSON)
