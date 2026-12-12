@@ -657,6 +657,13 @@ class UnitEvents(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0].endswith(",Flash Heal,Me,,,0"), rows)
 
+    def test_a_water_shield_cast_in_a_fight_is_logged(self):
+        # not a healing spell, but its time is what tells which crits found a globe when the rows are replayed
+        lua, addon, seg = start(SHAMAN, 264)
+        lua.execute("STUB.time = 12.5")
+        fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g", WATER_SHIELD)
+        self.assertEqual(list(seg.events.values()), ["12.50,cast,408510,Water Shield,,,,0"])
+
     def test_failed_cast_opens_no_heal(self):
         lua, addon, seg = start()
         fire(addon, "UNIT_SPELLCAST_SENT", "player", "", "g", HL)

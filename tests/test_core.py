@@ -96,6 +96,13 @@ class History(unittest.TestCase):
         self.assertIn("Boss 1:40", names[0])
         self.assertIn("Spell_Holy_HolyBolt", names[0])
 
+    def test_entry_keeps_the_sheet_healing_and_crit_chance(self):
+        lua, addon = start(extra="STUB.sp = 300; STUB.critPct[2] = 12.5")
+        addon.AddHistoricalSegment(addon, fought_segment(lua, addon))
+        h = addon.History.Get(addon.History, 0)
+        self.assertEqual(h.SheetSp, 300)
+        self.assertAlmostEqual(h.SheetCrt, 0.125)                                 # a fraction, as `/hsw stats` prints crt; talents not on the sheet are not in it
+
     def test_raid_trash_skipped_bosses_kept(self):
         lua, addon = start(extra='STUB.instance = { name = "MC", type = "raid", difficultyId = 14 }')
         lua.execute("""

@@ -593,6 +593,9 @@ function addon:AddHistoricalSegment(segment)
 	h.SpecID = specId;
 	h.Heal, h.Crt, h.Hst, h.Int, h.Spi, h.Mp5 = self:GetStatsForSegment(segment);
 	h.DateTime = segment.startTimeStamp;
+	-- the sheet's +Healing and spell crit chance (a fraction, as `/hsw stats` prints them) as the entry is
+	-- made: what a fight was priced with, kept so the weights can be held against the rows later
+	h.SheetSp, h.SheetCrt = self.ply_sp, self.ply_crt;
 	h.Slot13 = segment.gear and segment.gear[13] or nil;
 	h.Slot14 = segment.gear and segment.gear[14] or nil;
 	h.Slot18 = segment.gear and segment.gear[18] or nil; -- the relic

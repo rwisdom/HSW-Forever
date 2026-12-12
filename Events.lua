@@ -308,7 +308,12 @@ function addon:OnPlayerSpellcast(spellID)
 			end
 		end
 	end
-	if s then self:LogEvent("cast", s, self.HealMatcher:SentTarget(spellID), nil, nil, free and 0 or cost) end
+	if s then
+		self:LogEvent("cast", s, self.HealMatcher:SentTarget(spellID), nil, nil, free and 0 or cost);
+	elseif spellID == self.Shaman.WaterShield then
+		-- not a heal, but the rows cannot say which crits found a globe without the time of each recast
+		self:LogEvent("cast", { spellID = spellID, name = "Water Shield" }, nil, nil, nil, cost);
+	end
 	if cost <= 0 or free then return end
 	local spent = cost - back; -- Litany and set bonuses return part of the cost
 	tallyCast(s, spellName, spent);

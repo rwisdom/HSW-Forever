@@ -43,7 +43,7 @@ the segment shown.
 
 `/hsw` opens the options and history window. With "Log Casts and Heals per Segment" on (off by
 default: the rows live in the saved variables and a raid night can add megabytes), each logged
-segment's page has a "Casts and Heals" box with a CSV of every cast, every attributed heal (no amount:
+segment's page has a "Casts and Heals" box with a CSV of every cast (a shaman's Water Shield recasts among them), every attributed heal (no amount:
 the client hides them) and one total row per spell (time, spell, target, amount, crit, mana) the
 weights were built from; click in it, Ctrl+A, Ctrl+C to copy.
 
