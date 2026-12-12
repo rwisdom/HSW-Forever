@@ -11,6 +11,20 @@ Note: Restoration Druid, Holy Priest and Discipline Priest have had less in-game
 other two specs. Their stat weights may move by more than ±5% in later versions as more in-game
 information and testing is gathered.
 
+## What it does
+
+- Prices every fight from your own casts and the healing you did, using Forever's spell
+  coefficients and your talents (Illumination, Water Shield, Divine Aegis, Mental Quickness,
+  Spiritual Guidance and the rest).
+- Values mana stats at the healing-per-mana of your filler spells over that fight, inside and
+  outside the five-second rule, after the mana your talents and set bonuses give back.
+- Keeps the current fight, your last few fights and three running totals: Total, Boss Total
+  (encounters) and Trash Total (dungeon and raid trash).
+- Saves fights to a history tab with weights, talents and trinkets, and archives the totals there
+  when you clear segments.
+- One-click Pawn export named after the segment you are looking at.
+- Optional per-fight log of every cast and heal as CSV, for anyone who wants to check the numbers.
+
 ## Installation
 
 Download the release zip and extract it into your WoW Forever `Interface/AddOns/` folder. The zip
@@ -18,13 +32,59 @@ contains a single `HealerStatWeights` folder, so after extraction the addon live
 `{WoW_Directory}/Interface/AddOns/HealerStatWeights/` with `HealerStatWeights.toc` directly inside it.
 Restart the client or `/reload` and enable the addon on the character screen if it is not already.
 
+## Quick Start
+
+**TL;DR:** Turn on dungeon tracking (`/hsw`, tick **Dungeons**; it is on by default), complete the
+dungeon, then click **Clear**. Your stat weights for the run are saved to the **History** tab.
+
+The buttons along the top of the window are icons. Hover one to see its name.
+
+### Get stat weights from a dungeon run
+
+1. Enter the dungeon on a supported spec. The window appears on its own.
+2. If the totals already hold fights from earlier in the session, click **Clear** before the first
+   pull so they cover this run only.
+3. Heal as normal. Each pull is priced a second or two after combat ends and added to the totals.
+4. Click **Segment** and choose what to look at: **Total** (the whole run), **Boss Total** (bosses
+   only), **Trash Total** (trash only), or a single recent fight.
+
+Healing is always 1.00 and every other stat is valued against it.
+
+### Add the three totals to the history log
+
+1. Once the dungeon is complete and you are out of combat, click **Clear** and confirm. Clearing
+   mid-run saves the totals as they stand and starts them again from zero, so wait until the last
+   fight is done.
+2. Each total that has healing is saved as "Total (N fights)", "Boss Total (N fights)" and "Trash
+   Total (N fights)", then the window resets for the next run.
+3. Type `/hsw` and open the **History** tab to find them next to the individual fights.
+
+The totals do not survive a logout or `/reload`, so clear before you leave.
+
+### Export a Pawn string
+
+1. From the window, pick a segment with **Segment** and click **Export**. From history, type
+   `/hsw`, open the **History** tab, select an entry and click **Pawn >>**.
+2. A box opens with the string, which is also printed to chat. Click in the box, press Ctrl+A, then
+   Ctrl+C.
+3. In Pawn (`/pawn`), open the Scale tab, click Import and paste. The scale is named after the
+   segment, for example "Boss Total (4 fights)".
+
+Export from the window before you clear, or from history afterwards: clearing empties the window's
+totals.
+
+Weights fit the gear you wore and the fights you healed. After a big upgrade, run the content again
+and export a fresh string. Pawn adds up stats only, so it does not score set bonuses or item procs:
+weigh those yourself.
+
 ## Where it runs
 
-The addon tracks fights only in the content ticked on the Options tab: Dungeons, Raids, Battlegrounds,
-or "Always Enabled" for everything including the open world. Outside enabled content the panel is
-hidden and pulls are not tracked, so an open-world test needs "Always Enabled" or the window's
-start/end button. A fight started with that button is priced like any other, but it must contain
-combat: the damage meter opens no session for heals cast between pulls or at a dummy.
+By default the addon tracks dungeons and raids, and that is where it works best: pulls have clear
+starts and ends, and the damage meter records a full segment for each one. Tick Battlegrounds or
+"Always Enabled" on the Options tab (`/hsw`) to add PvP or the open world. Outside enabled content
+the window is hidden and pulls are not tracked, so an open-world test needs "Always Enabled" or the
+window's start/end button. A fight started with that button is priced like any other, but it must
+contain combat: the damage meter opens no session for heals cast between pulls or at a dummy.
 
 In a raid only boss encounters reach the history log; trash still feeds the Trash Total.
 
@@ -37,11 +97,7 @@ after your hostile target. Inside a dungeon the client hides hostile names, so a
 after the mob the damage meter recorded for it once the pull is priced; a pull the meter has nothing
 for stays "Trash".
 
-The Clear button saves each total with healing to history as "Total (N fights)", "Boss Total
-(N fights)" and "Trash Total (N fights)" before resetting. The Pawn button copies a scale named after
-the segment shown.
-
-`/hsw` opens the options and history window. With "Log Casts and Heals per Segment" on (off by
+In the options and history window (`/hsw`), with "Log Casts and Heals per Segment" on (off by
 default: the rows live in the saved variables and a raid night can add megabytes), each logged
 segment's page has a "Casts and Heals" box with a CSV of every cast (a shaman's Water Shield recasts among them), every attributed heal (no amount:
 the client hides them) and one total row per spell (time, spell, target, amount, crit, mana) the
@@ -57,8 +113,10 @@ marked: Tidal Totem, Totem of Sustaining, Totem of Urgency, Totem of Tides and P
 Icon. For every spec the trinkets worn are valued by their stats at the fight's weights; use and
 proc effects are not counted. Other specs see their talents as a row of icons.
 
-Commands: `/hsw show`, `/hsw hide`, `/hsw lock`, `/hsw unlock` control the panel. `/hsw spec` prints
-the detected spec, `/hsw stats` the character values in use, `/hsw regen` the Spirit-regen rate
+## Commands
+
+`/hsw` opens the options and history window. `/hsw show`, `/hsw hide`, `/hsw lock`, `/hsw unlock`
+control the window. `/hsw spec` prints the detected spec, `/hsw stats` the character values in use, `/hsw regen` the Spirit-regen rate
 (0.25 mana/s per Spirit under 50 Spirit, 0.125 from 50, gear MP5 taken out), `/hsw mana` the last
 changes to the mana count (each cast, return, potion and full-bar reset); the last 5,000 are also
 kept in the saved variables (`manaLog` in `HealerStatWeights.lua`). `/hsw discover on`
@@ -66,6 +124,9 @@ narrates fight boundaries and pricing to chat and reports unknown healing spells
 and fights the meter recorded no healing for; it also writes what two trial reads answer (your
 buffs asked for by spell id on each aura change, a totem's slot on each totem change). `/hsw start` opens a test segment anywhere and prints
 every heal it allocates; `/hsw end` closes it. `/hsw debug` dumps the current segment's counters.
+
+Bug reports and unknown-spell reports (what `/hsw discover on` prints) are welcome on the
+[issues page](https://github.com/rwisdom/HSW-Forever/issues).
 
 ## How weights are computed
 
@@ -113,7 +174,7 @@ This is a port of Bastas' retail HealerStatWeights (v1.9.1). Spell and talent da
 talentsforever.com export of the Forever client (build 1.60.1.70755 with the server hotfixes through
 12 Nov 2026); numbers can lag live tuning.
 
-## How it measures on Forever
+## How it works on Forever, and what that means
 
 The Forever client does not let addons read the combat log, and every heal amount an addon can see
 is a secret value. HealerStatWeights watches your own casts (`UNIT_SPELLCAST_SENT` / `_SUCCEEDED`)
