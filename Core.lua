@@ -548,6 +548,12 @@ function hsw:ChatCommand(input)
 	elseif cmd == "discover" then
 		addon.discoverSpells = (arg == "on");
 		addon:Msg("Unknown-spell discovery " .. (addon.discoverSpells and "on" or "off") .. ".");
+		-- the build and the character, for a saved log that someone else reads: nothing else in the file says them
+		local specId = addon:GetSpecId();
+		addon:Discover(string.format("discover on: version %s, %s %s, level %s, spec %s.",
+			tostring(addon.Compat.GetAddOnMetadata("HealerStatWeights", "Version")), tostring((UnitRace("player"))),
+			tostring((UnitClass("player"))), tostring(UnitLevel("player")),
+			specId and (specId .. " (" .. tostring(spec_labels[specId]) .. ")") or "none"));
 	else
 		addon:Msg("/hsw [show|hide|lock|unlock|start|end|debug|spec|stats|regen|mana|discover on|off]");
 	end

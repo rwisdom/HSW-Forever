@@ -123,11 +123,14 @@ kept in the saved variables (`manaLog` in `HealerStatWeights.lua`). `/hsw discov
 narrates fight boundaries and pricing to chat and reports unknown healing spells, unattributed heals
 and fights the meter recorded no healing for; it also writes what three trial reads answer (your
 buffs asked for by spell id on each aura change, a totem's slot on each totem change, the target of
-each healing cast as `UnitSpellTargetName` names it). `/hsw start` opens a test segment anywhere and prints
+each healing cast as `UnitSpellTargetName` names it), and starts with one line naming the addon's
+version and your character's race, class, level and spec. `/hsw start` opens a test segment anywhere and prints
 every heal it allocates; `/hsw end` closes it. `/hsw debug` dumps the current segment's counters.
 
 Bug reports and unknown-spell reports (what `/hsw discover on` prints) are welcome on the
-[issues page](https://github.com/rwisdom/HSW-Forever/issues).
+[issues page](https://github.com/rwisdom/HSW-Forever/issues). To help with the checks that can only
+be made in game, by sending a logged run, see
+[Helping with in-game checks](https://github.com/rwisdom/HSW-Forever/blob/main/CONTRIBUTING.md).
 
 ## How weights are computed
 

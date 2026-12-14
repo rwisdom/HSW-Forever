@@ -260,8 +260,16 @@ class Chat(unittest.TestCase):
         self.assertFalse(self.addon.discoverSpells)
         self.chat("regen")
         m = self.msgs()
-        self.assertIn("Spirit 60: 0.125 mana/s per Spirit", m[2])
-        self.assertIn("Casting share now: 30%", m[2])
+        self.assertIn("Spirit 60: 0.125 mana/s per Spirit", m[3])
+        self.assertIn("Casting share now: 30%", m[3])
+
+    def test_discover_on_writes_the_version_and_the_character_to_the_log(self):
+        self.chat("discover on")
+        log = list(self.addon.hsw.db["global"].discoverLog.values())
+        self.assertEqual(len(log), 1)
+        self.assertTrue(log[0].endswith(" discover on: version test, Human PALADIN, level 30, spec 65 (Holy Paladin)."), log[0])
+        self.chat("discover off")
+        self.assertEqual(len(list(self.addon.hsw.db["global"].discoverLog.values())), 1)   # off says nothing
 
     def test_spec_and_stats(self):
         self.chat("spec")
