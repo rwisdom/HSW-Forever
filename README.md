@@ -121,8 +121,9 @@ control the window. `/hsw spec` prints the detected spec, `/hsw stats` the chara
 changes to the mana count (each cast, return, potion and full-bar reset); the last 5,000 are also
 kept in the saved variables (`manaLog` in `HealerStatWeights.lua`). `/hsw discover on`
 narrates fight boundaries and pricing to chat and reports unknown healing spells, unattributed heals
-and fights the meter recorded no healing for; it also writes what two trial reads answer (your
-buffs asked for by spell id on each aura change, a totem's slot on each totem change). `/hsw start` opens a test segment anywhere and prints
+and fights the meter recorded no healing for; it also writes what three trial reads answer (your
+buffs asked for by spell id on each aura change, a totem's slot on each totem change, the target of
+each healing cast as `UnitSpellTargetName` names it). `/hsw start` opens a test segment anywhere and prints
 every heal it allocates; `/hsw end` closes it. `/hsw debug` dumps the current segment's counters.
 
 Bug reports and unknown-spell reports (what `/hsw discover on` prints) are welcome on the

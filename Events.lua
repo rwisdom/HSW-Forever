@@ -326,7 +326,8 @@ end
 	Discover probes (/hsw discover on). Two reads ForeverAuras makes in combat that
 	this addon does not (its code read 2026-12-04; neither seen in game here): a
 	buff asked for by spell id where the reads by index are refused, and a totem
-	slot's presence. Each writes what the client answered to the discover log;
+	slot's presence. A third, from BigWigs, is further down: the target of the
+	player's cast. Each writes what the client answered to the discover log;
 	nothing is counted from them.
 ------------------------------------------------------------------------------]]
 -- A value for the log: a secret one cannot be printed.
@@ -409,6 +410,45 @@ function addon.hsw:PLAYER_TOTEM_UPDATE(_, slot)
 	end
 end
 
+-- A third read: the target of the player's cast, asked of UnitSpellTargetName. BigWigs asks it of a
+-- boss's cast and only shows the answer (its code read 2026-12-13; not seen in game here). A plain
+-- name where the sent event's is secret (a dungeon) would name the target there.
+local function nameShown(name)
+	local s = shown(name);
+	return s == "" and "(empty)" or s;
+end
+
+local function castTargetAnswer()
+	if not UnitSpellTargetName then return "no API" end
+	local ok, name = pcall(UnitSpellTargetName, "player");
+	if not ok then return "refused" end
+	if name == nil then return "none" end
+	return nameShown(name);
+end
+
+local targetReads, lastTargetProbe = {}, nil;
+
+-- A healing spell was sent, started or succeeded (`moment`): the call is made at each, and the cast
+-- is one line as it succeeds, beside the name the sent event gave. The same line is not said twice
+-- running. An attack is not asked about: its target's name is not wanted.
+function addon:ProbeCastTarget(moment, castGUID, spellID, sentName)
+	if not self.discoverSpells then return end
+	local s = self.Spells:Get(spellID);
+	if not s then return end
+	if targetReads.castGUID ~= castGUID then targetReads = { castGUID = castGUID } end -- an earlier cast that never succeeded
+	if moment == "sent" then targetReads.named = nameShown(sentName) end
+	targetReads[moment] = castTargetAnswer();
+	if moment ~= "succeeded" then return end
+	local text = string.format("cast target of %s (%d), %s: the sent event named %s; UnitSpellTargetName at sent %s, at start %s, at succeeded %s.",
+		s.name, spellID, inCombat("player") and "in combat" or "out of combat", targetReads.named or "not asked",
+		targetReads.sent or "not asked", targetReads.start or "not asked", targetReads.succeeded);
+	targetReads = {};
+	if text ~= lastTargetProbe then
+		lastTargetProbe = text;
+		self:Discover(text);
+	end
+end
+
 --[[----------------------------------------------------------------------------
 	Unit events. Player-only except UNIT_COMBAT, which reports heals on any unit.
 ------------------------------------------------------------------------------]]
@@ -444,15 +484,18 @@ local function UnitEventHandler(_, e, ...)
 	elseif e == "UNIT_SPELLCAST_SENT" then
 		local _, target, castGUID, spellID = ...;
 		addon.HealMatcher:OnCastSent(spellID, target, nil, castGUID);
+		addon:ProbeCastTarget("sent", castGUID, spellID, target);
 	elseif e == "UNIT_SPELLCAST_FAILED" or e == "UNIT_SPELLCAST_FAILED_QUIET" or e == "UNIT_SPELLCAST_INTERRUPTED" then
 		local _, castGUID, spellID = ...;
 		addon.HealMatcher:OnCastFailed(spellID, castGUID);
 	elseif e == "UNIT_SPELLCAST_START" then
 		addon.CastTracker:StartCast(...);
+		addon:ProbeCastTarget("start", select(2, ...));
 	elseif e == "UNIT_SPELLCAST_SUCCEEDED" then
-		local _, _, spellID = ...;
+		local _, castGUID, spellID = ...;
 		addon.CastTracker:FinishCast(...);
 		addon:OnPlayerSpellcast(spellID);
+		addon:ProbeCastTarget("succeeded", castGUID, spellID);
 	end
 end
 

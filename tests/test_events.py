@@ -933,3 +933,60 @@ class DiscoverProbes(unittest.TestCase):
         fire(addon, "UNIT_AURA", "player")
         addon.hsw.PLAYER_TOTEM_UPDATE(addon.hsw, "PLAYER_TOTEM_UPDATE", 3)   # no GetTotemInfo in the stub: it is not called
         self.assertEqual(self.said(addon), [])
+
+
+class CastTargetProbe(unittest.TestCase):
+    """UnitSpellTargetName names the target of a unit's cast; BigWigs asks it of a boss and only shows the answer
+    (its code read 2026-12-13, not seen in game here). Discover mode asks it of the player's healing casts."""
+    ASK = ('ASKED = 0; function UnitSpellTargetName(unit) ASKED = ASKED + 1; local r = READS[ASKED]'
+           ' if r == "REFUSE" then error("refused") end return r end; HSW_TEST_ADDON.discoverSpells = true')
+    SECRET = 'issecretvalue = function(v) return v == "SECRET" end'
+
+    def said(self, addon):
+        return [s.split(" AM ")[1] for s in addon.hsw.db["global"].discoverLog.values()]
+
+    def heal(self, addon, target, guid, start=True):
+        fire(addon, "UNIT_SPELLCAST_SENT", "player", target, guid, HW3)
+        if start:
+            fire(addon, "UNIT_SPELLCAST_START", "player", guid, HW3)
+        fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", guid, HW3)
+
+    def test_a_healing_cast_says_what_was_named_as_it_was_sent_started_and_succeeded(self):
+        lua, addon, seg = start(SHAMAN, 264, extra=self.ASK + '; READS = { nil, "Bob", "Bob", nil, "Bob", "Bob", "", "" }; STUB.combat.player = true')
+        self.heal(addon, "Bob Bam", "g1")
+        self.assertEqual(self.said(addon), ["cast target of Healing Wave (547), in combat: the sent event named Bob Bam;"
+                                            " UnitSpellTargetName at sent none, at start Bob, at succeeded Bob."])
+        self.heal(addon, "Bob Bam", "g2")                                    # the same answers: not said twice
+        self.assertEqual(len(self.said(addon)), 1)
+        lua.execute("STUB.combat.player = false")
+        self.heal(addon, "", "g3", start=False)                              # no start event came for this one; sent at oneself
+        self.assertEqual(self.said(addon)[1], "cast target of Healing Wave (547), out of combat: the sent event named (empty);"
+                                              " UnitSpellTargetName at sent (empty), at start not asked, at succeeded (empty).")
+
+    def test_a_secret_name_a_refusal_and_a_client_without_the_call_are_named(self):
+        lua, addon, seg = start(SHAMAN, 264, extra=self.ASK + "; " + self.SECRET + '; READS = { "SECRET", "REFUSE", "SECRET" }')
+        self.heal(addon, "SECRET", "g1")
+        self.assertEqual(self.said(addon)[-1], "cast target of Healing Wave (547), out of combat: the sent event named secret;"
+                                               " UnitSpellTargetName at sent secret, at start refused, at succeeded secret.")
+        lua.execute("UnitSpellTargetName = nil")
+        self.heal(addon, "Bob", "g2")
+        self.assertEqual(self.said(addon)[-1], "cast target of Healing Wave (547), out of combat: the sent event named Bob;"
+                                               " UnitSpellTargetName at sent no API, at start no API, at succeeded no API.")
+
+    def test_a_cast_that_failed_leaves_nothing_for_the_next_one(self):
+        lua, addon, seg = start(SHAMAN, 264, extra=self.ASK + '; READS = { "Ann", "Ann", "Bob" }')
+        fire(addon, "UNIT_SPELLCAST_SENT", "player", "Ann", "g1", HW3)
+        fire(addon, "UNIT_SPELLCAST_START", "player", "g1", HW3)
+        fire(addon, "UNIT_SPELLCAST_INTERRUPTED", "player", "g1", HW3)
+        fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g2", HW3)         # one the client sent no event for
+        self.assertEqual(self.said(addon), ["cast target of Healing Wave (547), out of combat: the sent event named not asked;"
+                                            " UnitSpellTargetName at sent not asked, at start not asked, at succeeded Bob."])
+
+    def test_an_attack_is_not_asked_about_and_nothing_is_with_discover_mode_off(self):
+        lua, addon, seg = start(SHAMAN, 264, extra=self.ASK + "; READS = {}; " + DESCS)
+        fire(addon, "UNIT_SPELLCAST_SENT", "player", "Wolf", "g1", EARTH_SHOCK)
+        fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g1", EARTH_SHOCK)
+        lua.execute("HSW_TEST_ADDON.discoverSpells = false")
+        self.heal(addon, "Bob", "g2")
+        self.assertEqual(lua.globals().ASKED, 0)
+        self.assertEqual(self.said(addon), [])
