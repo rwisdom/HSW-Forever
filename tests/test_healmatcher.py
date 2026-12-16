@@ -506,6 +506,40 @@ class PeriodicHeals(unittest.TestCase):
         self.assertEqual([(h[0], h[2], h[3]) for h in heals(lua)],
                          [("SPELL_HEAL", REGROWTH, True), ("SPELL_PERIODIC_HEAL", REGROWTH, False)])
 
+    def test_an_instant_hots_first_tick_lands_before_the_cast_ends(self):
+        # In game 2026-12-15, Riptide with its tick on application: ten casts, each "unattributed heal" in the
+        # second of the cast, written before the cast's own line
+        lua, addon, hm = start(PARTY)
+        hm.OnCastSent(hm, RIPTIDE, "Bob", 10, "cast-A")
+        hm.OnUnitCombat(hm, "party1", "HEAL", "", 98, 10)              # the first tick, ahead of SUCCEEDED
+        hm.OnCastSucceeded(hm, RIPTIDE, 10)
+        for t in (13, 16, 19, 22, 25):
+            hm.OnUnitCombat(hm, "party1", "HEAL", "", 98, t)
+        self.assertEqual(heals(lua), [("SPELL_PERIODIC_HEAL", "Player-2", RIPTIDE, False)] * 6)
+
+    def test_an_instant_hot_whose_cast_fails_is_not_followed(self):
+        lua, addon, hm = start(PARTY)
+        hm.OnCastSent(hm, RIPTIDE, "Bob", 10, "cast-A")
+        hm.OnCastFailed(hm, RIPTIDE, "cast-A")                         # out of sight: the server refused it
+        hm.OnUnitCombat(hm, "party1", "HEAL", "", 98, 13)              # someone else's heal, where a tick would be
+        self.assertEqual(heals(lua), [])
+
+    def test_another_press_refused_does_not_take_back_the_instant_hot_just_sent(self):
+        lua, addon, hm = start(PARTY)
+        hm.OnCastSent(hm, RIPTIDE, "Bob", 10, "cast-A")
+        hm.OnCastFailed(hm, RIPTIDE, "cast-B")                         # the key pressed again inside the global cooldown
+        hm.OnUnitCombat(hm, "party1", "HEAL", "", 98, 10.1)            # cast-A's first tick
+        self.assertEqual(heals(lua), [("SPELL_PERIODIC_HEAL", "Player-2", RIPTIDE, False)])
+
+    def test_a_recast_that_fails_leaves_the_hot_already_running(self):
+        lua, addon, hm = start(PARTY)
+        hm.OnCastSent(hm, RIPTIDE, "Bob", 0, "cast-A")
+        hm.OnCastSucceeded(hm, RIPTIDE, 0)                             # ticks due at 3, 6, 9, ...
+        hm.OnCastSent(hm, RIPTIDE, "Bob", 8, "cast-B")                 # the 8 s cooldown is up: again on the same unit
+        hm.OnCastFailed(hm, RIPTIDE, "cast-B")
+        hm.OnUnitCombat(hm, "party1", "HEAL", "", 98, 9)               # the first cast's tick
+        self.assertEqual(heals(lua), [("SPELL_PERIODIC_HEAL", "Player-2", RIPTIDE, False)])
+
     def test_party_hot_registers_on_every_member(self):
         lua, addon, hm = start(PARTY)
         hm.OnCastSent(hm, WG, "Bob", 0)

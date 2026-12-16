@@ -11,8 +11,8 @@ local name, addon = ...;
 	for multi-target spells) and is matched to the next heal on that unit. The heal of
 	a spell with a cast time lands as the cast ends, so a heal that comes while the cast
 	is in flight is held until the cast's end is heard of, and was not its heal otherwise.
-	HoT ticks: registered at SUCCEEDED per target (or per group member) and matched
-	to later heals on that unit by the tick that is due.
+	HoT ticks: registered at SUCCEEDED per target (or per group member), an instant's
+	at SENT, and matched to later heals on that unit by the tick that is due.
 	Jumps (Earthfury Healing Wave): land on other units in the frame of the main heal,
 	before or after it in event order. A heal that could be a jump is held until the
 	frame's main heal lands; held heals from any other frame were not ours.
@@ -109,6 +109,23 @@ local function heldBy(unit)
 	return unit .. " " .. (addon.UnitManager:Find(guid) or guid:match("^[^-]+") .. " not in the group");
 end
 
+-- pending: the cast GUID (true when none) of a HoT opened at SENT whose cast's end is not yet heard
+-- of. OnCastFailed takes it back and puts the one it replaced, still running, in its place.
+local function registerHot(s, targetName, now, pending)
+	local function add(unitName)
+		hots[unitName] = hots[unitName] or {};
+		hots[unitName][s.spellID] = {
+			nextTick = now + s.tick, interval = s.tick, expires = now + s.duration + s.tick,
+			pending = pending, replaced = pending and hots[unitName][s.spellID] or nil,
+		};
+	end
+	if s.party then
+		for _, unitName in ipairs(addon.UnitManager:GroupNames()) do add(unitName) end
+	else
+		add(targetName);
+	end
+end
+
 -- UNIT_SPELLCAST_SENT: targetName is "" for self casts and totems. In a dungeon the client hands
 -- it over as a secret string that cannot be read: then the pet under the mouse or the selected
 -- group member, else the player.
@@ -137,29 +154,26 @@ function HealMatcher:OnCastSent(spellID, targetName, now, castGUID)
 			jumps = addon:CastJumps(s), expires = now + math.max(s.castTime, 0) + LATE_CAST,
 		});
 	end
+	-- An instant HoT is followed from here, not from SUCCEEDED: Riptide ticks as it is applied, and
+	-- that heal comes before the cast's end is heard of (seen in game 2026-12-15, ten casts of ten).
+	if s.castTime == 0 and s.tick > 0 and s.duration > 0 and s.name ~= TOTEM then
+		registerHot(s, targetName, now, castGUID or true);
+	end
 end
 
 -- UNIT_SPELLCAST_FAILED / UNIT_SPELLCAST_INTERRUPTED: that cast's expectation goes (the newest
 -- for the spell when no cast GUID is given). Forever repeats INTERRUPTED for one cast.
 function HealMatcher:OnCastFailed(spellID, castGUID)
+	for _, byId in pairs(hots) do
+		local h = byId[spellID];
+		if h and h.pending and (not castGUID or h.pending == castGUID) then byId[spellID] = h.replaced end
+	end
 	for i = #expectations, 1, -1 do
 		local e = expectations[i];
 		if castGUID and e.castGUID == castGUID or not castGUID and e.spellID == spellID then
 			table.remove(expectations, i);
 			return;
 		end
-	end
-end
-
-local function registerHot(s, targetName, now)
-	local function add(unitName)
-		hots[unitName] = hots[unitName] or {};
-		hots[unitName][s.spellID] = { nextTick = now + s.tick, interval = s.tick, expires = now + s.duration + s.tick };
-	end
-	if s.party then
-		for _, unitName in ipairs(addon.UnitManager:GroupNames()) do add(unitName) end
-	else
-		add(targetName);
 	end
 end
 
