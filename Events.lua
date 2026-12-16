@@ -391,8 +391,10 @@ function addon:ProbeBuffsByID()
 	end
 end
 
+local lastTotemProbe = {}; -- by slot
+
 -- A totem was set down, replaced, killed or ran out. The slot is read as it stands now; all four
--- when the event's slot is secret.
+-- when the event's slot is secret. A slot that answers as it last did is not said again.
 function addon.hsw:PLAYER_TOTEM_UPDATE(_, slot)
 	if not addon.discoverSpells then return end
 	local plain = addon.Compat.PlainNumber(slot);
@@ -405,8 +407,12 @@ function addon.hsw:PLAYER_TOTEM_UPDATE(_, slot)
 			reads = string.format("have %s, name %s, start %s, duration %s, spell %s; slot secret: %s",
 				shown(have), shown(totemName), shown(start), shown(duration), shown(spellID), hidden);
 		end
-		addon:Discover(string.format("totem slot %d%s, %s: %s.", s, plain and "" or " (the event's slot was secret)",
-			inCombat("player") and "in combat" or "out of combat", reads));
+		local text = string.format("totem slot %d%s, %s: %s.", s, plain and "" or " (the event's slot was secret)",
+			inCombat("player") and "in combat" or "out of combat", reads);
+		if text ~= lastTotemProbe[s] then
+			lastTotemProbe[s] = text;
+			addon:Discover(text);
+		end
 	end
 end
 
@@ -426,23 +432,26 @@ local function castTargetAnswer()
 	return nameShown(name);
 end
 
-local targetReads, lastTargetProbe = {}, nil;
+local targetReads, lastTargetProbe = {}, nil; -- the reads of each cast not yet over, by cast GUID
 
--- A healing spell was sent, started or succeeded (`moment`): the call is made at each, and the cast
--- is one line as it succeeds, beside the name the sent event gave. The same line is not said twice
--- running. An attack is not asked about: its target's name is not wanted.
+-- A healing spell was sent, started, succeeded or failed (`moment`): the call is made at the first
+-- three, and the cast is one line as it succeeds, beside the name the sent event gave. The reads are
+-- kept by cast: a queued cast is sent before the one in flight succeeds. The same line is not said
+-- twice running. An attack is not asked about: its target's name is not wanted.
 function addon:ProbeCastTarget(moment, castGUID, spellID, sentName)
 	if not self.discoverSpells then return end
 	local s = self.Spells:Get(spellID);
 	if not s then return end
-	if targetReads.castGUID ~= castGUID then targetReads = { castGUID = castGUID } end -- an earlier cast that never succeeded
-	if moment == "sent" then targetReads.named = nameShown(sentName) end
-	targetReads[moment] = castTargetAnswer();
+	local reads = targetReads[castGUID] or {};
+	local over = moment == "succeeded" or moment == "failed";
+	targetReads[castGUID] = not over and reads or nil;
+	if moment == "failed" then return end
+	if moment == "sent" then reads.named = nameShown(sentName) end
+	reads[moment] = castTargetAnswer();
 	if moment ~= "succeeded" then return end
 	local text = string.format("cast target of %s (%d), %s: the sent event named %s; UnitSpellTargetName at sent %s, at start %s, at succeeded %s.",
-		s.name, spellID, inCombat("player") and "in combat" or "out of combat", targetReads.named or "not asked",
-		targetReads.sent or "not asked", targetReads.start or "not asked", targetReads.succeeded);
-	targetReads = {};
+		s.name, spellID, inCombat("player") and "in combat" or "out of combat", reads.named or "not asked",
+		reads.sent or "not asked", reads.start or "not asked", reads.succeeded);
 	if text ~= lastTargetProbe then
 		lastTargetProbe = text;
 		self:Discover(text);
@@ -488,6 +497,7 @@ local function UnitEventHandler(_, e, ...)
 	elseif e == "UNIT_SPELLCAST_FAILED" or e == "UNIT_SPELLCAST_FAILED_QUIET" or e == "UNIT_SPELLCAST_INTERRUPTED" then
 		local _, castGUID, spellID = ...;
 		addon.HealMatcher:OnCastFailed(spellID, castGUID);
+		addon:ProbeCastTarget("failed", castGUID, spellID);
 	elseif e == "UNIT_SPELLCAST_START" then
 		addon.CastTracker:StartCast(...);
 		addon:ProbeCastTarget("start", select(2, ...));

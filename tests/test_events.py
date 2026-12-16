@@ -928,6 +928,16 @@ class DiscoverProbes(unittest.TestCase):
         addon.hsw.PLAYER_TOTEM_UPDATE(addon.hsw, "PLAYER_TOTEM_UPDATE", "SECRET")   # a slot that cannot be read: all four are asked
         self.assertEqual(self.said(addon)[2:], ["totem slot %d (the event's slot was secret), out of combat: refused." % s for s in (1, 2, 3, 4)])
 
+    def test_a_totem_slot_that_reads_as_it_last_did_is_not_said_again(self):
+        lua, addon, seg = start(SHAMAN, 264, extra='HSW_TEST_ADDON.discoverSpells = true; function GetTotemInfo() return false, "", 0, 0 end')
+        for slot in (3, 3, 2, 3):                                            # each slot is remembered by itself
+            addon.hsw.PLAYER_TOTEM_UPDATE(addon.hsw, "PLAYER_TOTEM_UPDATE", slot)
+        self.assertEqual(self.said(addon), ["totem slot %d, out of combat: have false, name , start 0, duration 0, spell nil; slot secret: no API." % s
+                                            for s in (3, 2)])
+        lua.execute("STUB.combat.player = true")
+        addon.hsw.PLAYER_TOTEM_UPDATE(addon.hsw, "PLAYER_TOTEM_UPDATE", 3)   # another answer: said
+        self.assertEqual(len(self.said(addon)), 3)
+
     def test_the_probes_say_nothing_with_discover_mode_off(self):
         lua, addon, seg = start(SHAMAN, 264, extra=self.BY_ID + "; HSW_TEST_ADDON.discoverSpells = false")
         fire(addon, "UNIT_AURA", "player")
@@ -981,6 +991,23 @@ class CastTargetProbe(unittest.TestCase):
         fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g2", HW3)         # one the client sent no event for
         self.assertEqual(self.said(addon), ["cast target of Healing Wave (547), out of combat: the sent event named not asked;"
                                             " UnitSpellTargetName at sent not asked, at start not asked, at succeeded Bob."])
+        fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g1", HW3)         # the failed cast's reads were dropped, not kept
+        self.assertIn("the sent event named not asked; UnitSpellTargetName at sent not asked, at start not asked", self.said(addon)[1])
+
+    def test_a_cast_queued_behind_another_keeps_its_reads_and_the_other_its_own(self):
+        # A queued cast is sent before the one in flight succeeds (the order HealMatcher goes by).
+        lua, addon, seg = start(SHAMAN, 264, extra=self.ASK + '; READS = { "Bob", "Bob", "Bob", "Bob", "Ann", "Ann" }')
+        fire(addon, "UNIT_SPELLCAST_SENT", "player", "Bob Bam", "g1", HW3)
+        fire(addon, "UNIT_SPELLCAST_START", "player", "g1", HW3)
+        fire(addon, "UNIT_SPELLCAST_SENT", "player", "Ann Bam", "g2", HW3)   # asked while the first is still cast
+        fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g1", HW3)
+        fire(addon, "UNIT_SPELLCAST_START", "player", "g2", HW3)
+        fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g2", HW3)
+        self.assertEqual(self.said(addon), [
+            "cast target of Healing Wave (547), out of combat: the sent event named Bob Bam;"
+            " UnitSpellTargetName at sent Bob, at start Bob, at succeeded Bob.",
+            "cast target of Healing Wave (547), out of combat: the sent event named Ann Bam;"
+            " UnitSpellTargetName at sent Bob, at start Ann, at succeeded Ann."])
 
     def test_an_attack_is_not_asked_about_and_nothing_is_with_discover_mode_off(self):
         lua, addon, seg = start(SHAMAN, 264, extra=self.ASK + "; READS = {}; " + DESCS)
