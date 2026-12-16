@@ -109,14 +109,20 @@ local function heldBy(unit)
 	return unit .. " " .. (addon.UnitManager:Find(guid) or guid:match("^[^-]+") .. " not in the group");
 end
 
--- pending: the cast GUID (true when none) of a HoT opened at SENT whose cast's end is not yet heard
--- of. OnCastFailed takes it back and puts the one it replaced, still running, in its place.
-local function registerHot(s, targetName, now, pending)
+-- A spell whose ticks are followed on its target: a HoT, not the totem (OnWaterTotem follows that).
+local function isHot(s)
+	return s.tick > 0 and s.duration > 0 and s.name ~= TOTEM;
+end
+
+-- pending: a HoT opened at SENT whose cast's end is not yet heard of, and castGUID that cast's (nil
+-- when none was given). OnCastFailed takes it back and puts the one it replaced, still running, in
+-- its place.
+local function registerHot(s, targetName, now, pending, castGUID)
 	local function add(unitName)
 		hots[unitName] = hots[unitName] or {};
 		hots[unitName][s.spellID] = {
 			nextTick = now + s.tick, interval = s.tick, expires = now + s.duration + s.tick,
-			pending = pending, replaced = pending and hots[unitName][s.spellID] or nil,
+			pending = pending, castGUID = castGUID, replaced = pending and hots[unitName][s.spellID] or nil,
 		};
 	end
 	if s.party then
@@ -156,8 +162,8 @@ function HealMatcher:OnCastSent(spellID, targetName, now, castGUID)
 	end
 	-- An instant HoT is followed from here, not from SUCCEEDED: Riptide ticks as it is applied, and
 	-- that heal comes before the cast's end is heard of (seen in game 2026-12-15, ten casts of ten).
-	if s.castTime == 0 and s.tick > 0 and s.duration > 0 and s.name ~= TOTEM then
-		registerHot(s, targetName, now, castGUID or true);
+	if s.castTime == 0 and isHot(s) then
+		registerHot(s, targetName, now, true, castGUID);
 	end
 end
 
@@ -166,7 +172,7 @@ end
 function HealMatcher:OnCastFailed(spellID, castGUID)
 	for _, byId in pairs(hots) do
 		local h = byId[spellID];
-		if h and h.pending and (not castGUID or h.pending == castGUID) then byId[spellID] = h.replaced end
+		if h and h.pending and (not castGUID or h.castGUID == castGUID) then byId[spellID] = h.replaced end
 	end
 	for i = #expectations, 1, -1 do
 		local e = expectations[i];
@@ -357,7 +363,7 @@ function HealMatcher:OnCastSucceeded(spellID, now)
 	end
 	if s.name == TOTEM then
 		self:OnWaterTotem(spellID, now);
-	elseif s.tick > 0 and s.duration > 0 then
+	elseif isHot(s) then
 		registerHot(s, sentTarget[spellID] or playerName(), now);
 	end
 end
