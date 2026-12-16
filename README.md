@@ -213,7 +213,8 @@ Consequences and known limits:
   one as it lands, and globes spent by hits on you or by other spells' crits are credited from the
   buff's charges when buffs can be read (out of combat and as a fight ends). Crit is valued for
   the mana the fight's heal crits were returned, not for a return on every crit: a crit that finds
-  no globe left, or lands in the same instant as another, returns nothing. That mana is scaled once
+  no globe left, or lands less than 3.5 seconds after the last crit that took one (the wait between
+  globes, timed in game from hits on the shaman), returns nothing. That mana is scaled once
   more by the share of the fight's crits that found a globe, since one more crit also empties the
   shield sooner; with the shield recast whenever it is below three globes the share stays near one.
 - Spirit's share of regen while casting comes from the client's two regen rates after whatever is

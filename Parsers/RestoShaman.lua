@@ -43,15 +43,20 @@ local function CriticalStrike(ev, s, heal, destUnit, C, CB, seg, fight)
 end
 
 -- The mana Water Shield actually returns on this crit while a globe remains (2% of max mana).
--- "Only one globe will activate every few seconds": a second crit in the same instant (a Chain
--- Heal's hits land in one frame) gets nothing and leaves its globe. The wait itself has not been
--- timed (checklist B12), so a crit in a later frame still takes one.
+-- "Only one globe will activate every few seconds": a crit less than GLOBE_WAIT after the last
+-- one that took a globe gets nothing and leaves its globe (a Chain Heal's hits land in one frame;
+-- two casts' crits can be a second or two apart). Timed in game 2026-12-15 from hits on the
+-- shaman, which spend globes the same way (checklist B12): of 36 globes none went less than 3.7 s
+-- after the one before, hits 3.2 to 3.5 s after a globe took nothing, and a recast did not end
+-- the wait. That a crit's globe and a hit's share the wait is taken from the tooltip, not timed.
+-- A globe a hit took in a fight is not seen here, so the wait after one is not kept.
+local GLOBE_WAIT = 3.5;
 local lastReturn; -- GetTime() of the last crit that took a globe
 local function ManaReturn(ev, s, heal, destUnit)
 	local shield = addon.Shaman.WaterShield;
 	if not s.canCrit or addon.BuffTracker:Get(shield) == 0 then return 0 end
 	local now = GetTime();
-	if now == lastReturn then return 0 end
+	if lastReturn and now - lastReturn < GLOBE_WAIT then return 0 end
 	lastReturn = now;
 	addon.BuffTracker:UseCharge(shield);
 	local emptied = addon.BuffTracker:Get(shield) == 0; -- the last globe: one more would have been spent too (Totem of Sustaining)

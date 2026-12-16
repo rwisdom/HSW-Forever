@@ -9,8 +9,8 @@ WATER_SHIELD = 408510
 
 
 def later_crit(lua, addon):
-    """A Healing Wave crit some seconds after the last heal: a cast of its own, not a hit in the same frame."""
-    lua.execute("STUB.time = STUB.time + 3")
+    """A Healing Wave crit some seconds after the last heal: a cast of its own, past the wait between globes (3.5 s)."""
+    lua.execute("STUB.time = STUB.time + 4")
     heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
 
 
@@ -37,7 +37,7 @@ class RestoShamanTests(unittest.TestCase):
         bt.MarkCast(bt, WATER_SHIELD, 600, 3)
         for i in range(10):
             seg.IncFillerCasts(seg, 620)
-            lua.execute("STUB.time = STUB.time + 3")
+            lua.execute("STUB.time = STUB.time + 4")
             count(addon, "SPELL_HEAL", HW, crit=i < 4)          # four crits: three find a globe, the fourth none
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (180, 0))   # and the fight ends with none left
         lua.execute(f"local a = HSW_TEST_ADDON; a.StatParser:ApplyTotals(a.SegmentManager:Get(0), {{ [{HW}] = 12000 }})")
@@ -101,16 +101,43 @@ class RestoShamanTests(unittest.TestCase):
     def test_two_crits_in_one_instant_take_one_globe(self):
         # Tooltip: "Only one globe will activate every few seconds." A Chain Heal's hits land in one frame;
         # two of them crit gave one return, not two (Krol'dok Stronghold 2026-12-01: the mana count read
-        # 136 too low a pair, one return being 76). How long the wait is has not been timed (checklist B12).
+        # 136 too low a pair, one return being 76).
         lua, addon, seg = start("SHAMAN", RESTO, FILES)         # max mana 3000
         bt = addon.BuffTracker
         bt.MarkCast(bt, WATER_SHIELD, 600, 3)
         count(addon, "SPELL_HEAL", CHAIN, crit=True)
         count(addon, "SPELL_HEAL", CHAIN, crit=True)            # the same frame
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 2))   # one return, and the second globe stays
-        lua.execute("STUB.time = STUB.time + 1")
-        count(addon, "SPELL_HEAL", CHAIN, crit=True)            # a later crit takes the next
+        lua.execute("STUB.time = STUB.time + 3.5")
+        count(addon, "SPELL_HEAL", CHAIN, crit=True)            # a crit once the wait is over takes the next
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (120, 1))
+
+    def test_a_crit_within_three_and_a_half_seconds_of_a_return_takes_no_globe(self):
+        # Timed in game 2026-12-15 from hits on the shaman, which spend globes as crits do (checklist
+        # B12): of 36 globes none went less than 3.7 s after the one before, and hits 3.2 to 3.5 s
+        # after a globe took nothing.
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)         # max mana 3000
+        bt = addon.BuffTracker
+        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
+        count(addon, "SPELL_HEAL", HW, crit=True)
+        lua.execute("STUB.time = STUB.time + 3.25")
+        count(addon, "SPELL_HEAL", HW, crit=True)               # inside the wait: no return, and its globe stays
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 2))
+        lua.execute("STUB.time = STUB.time + 0.25")             # 3.5 s after the return, not after the crit that got nothing
+        count(addon, "SPELL_HEAL", HW, crit=True)
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (120, 1))
+
+    def test_a_recast_does_not_end_the_wait(self):
+        # seen once in the same run: a hit 0.7 s after the recast, 3.3 s after the old shield's last globe, took nothing
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)
+        bt = addon.BuffTracker
+        bt.MarkCast(bt, WATER_SHIELD, 600, 1)
+        count(addon, "SPELL_HEAL", HW, crit=True)               # the old shield's last globe
+        lua.execute("STUB.time = STUB.time + 2")
+        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
+        lua.execute("STUB.time = STUB.time + 1")
+        count(addon, "SPELL_HEAL", HW, crit=True)
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 3))
 
     def test_a_crit_that_takes_the_last_globe_counts_an_emptied_shield(self):
         lua, addon, seg = start("SHAMAN", RESTO, FILES)
