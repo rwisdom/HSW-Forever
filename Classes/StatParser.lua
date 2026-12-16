@@ -155,10 +155,12 @@ end
 	The results are real healing, crits included, the unit of the mana terms (Segment:GetFillerHPM):
 	Allocate scales +Healing and haste by the crits that come on top of `heal`.
 ------------------------------------------------------------------------------]]
--- +Healing: r = heal / (base + coeff*SP) absorbs every % multiplier; d(heal)/d(SP) = coeff * r
+-- +Healing: r = heal / (base + coeff*SP) absorbs every % multiplier; d(heal)/d(SP) = coeff * r.
+-- The coefficients are what the character's level leaves of the rank's (Spells:Coeffs).
 local function _Healing(ev, s, heal, SP)
-	local coeff, base = s.coeff, s.base;
-	if ev == "SPELL_PERIODIC_HEAL" then coeff, base = s.coeffTick, s.baseTick end
+	local coeff, coeffTick = addon.Spells:Coeffs(s);
+	local base = s.base;
+	if ev == "SPELL_PERIODIC_HEAL" then coeff, base = coeffTick, s.baseTick end
 	if coeff <= 0 then return 0 end
 	local expected = base + coeff * SP;
 	if expected <= 0 then return 0 end
@@ -385,8 +387,9 @@ function StatParser:ApplyTotals(seg, totals)
 			local CB = s.canCrit and critBonus(f, "SPELL_HEAL", s, destUnit) or 0;
 			local d = h and h.direct or { n = 0, crit = 0 };
 			local t = h and h.tick or { n = 0, crit = 0 };
-			local wd = (d.n + d.crit * CB) * (s.base + s.coeff * sp);
-			local wt = (t.n + t.crit * CB) * (s.baseTick + s.coeffTick * sp);
+			local coeff, coeffTick = addon.Spells:Coeffs(s);
+			local wd = (d.n + d.crit * CB) * (s.base + coeff * sp);
+			local wt = (t.n + t.crit * CB) * (s.baseTick + coeffTick * sp);
 			local Td, Tt = 0, 0;
 			if wd > 0 and wt > 0 then
 				Td = T * wd / (wd + wt); Tt = T - Td;
@@ -428,7 +431,7 @@ function StatParser:DecompShieldCast(destGUID, spellID)
 	if not f or not s or not addon.Spells:IsForSpec(s, specId) then return end
 	local destUnit = addon.UnitManager:Find(destGUID);
 	if not destUnit then return end
-	local expected = s.base + s.coeff * (addon.ply_sp or 0);
+	local expected = s.base + (addon.Spells:Coeffs(s)) * (addon.ply_sp or 0);
 	addon:LogEvent("heal", s, addon.Compat.PlainString(UnitName(destUnit)), expected, false);
 	local segments = liveSegments();
 	self:CreditHealing(s, expected, segments);

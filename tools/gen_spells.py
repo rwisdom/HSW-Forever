@@ -55,6 +55,7 @@ RE_EVERY_ONLY = re.compile(r"every (\d+) sec")                                  
 RE_MANA = re.compile(r"^([\d,]+) Mana$")
 RE_MANA_PCT = re.compile(r"^(\d+)% of base mana$")
 RE_CAST = re.compile(r"^([\d.]+) sec cast$")
+RE_LEVEL = re.compile(r"Learned at level (\d+)")
 
 
 def num(s):
@@ -167,6 +168,9 @@ def build_entry(spell_type, name, rank, entry):
         opts["targets"] = MULTI_TARGET[name]
     if name in PARTY_HOT:
         opts["party"] = True
+    m = RE_LEVEL.search(entry.get("lv") or "")
+    if m:
+        opts["level"] = int(m.group(1))  # the coefficients fall as the character outlevels the rank (Spells:Coeffs)
     notes = []
     if not entry.get("co"):
         notes.append("no coefficient in JSON")
@@ -175,7 +179,7 @@ def build_entry(spell_type, name, rank, entry):
     return {"id": entry["id"], "type": spell_type, "name": name, "rank": rank, "opts": opts, "notes": notes}
 
 
-KEY_ORDER = ["coeff", "base", "coeffTick", "baseTick", "mana", "manaPct", "cast", "cd", "canCrit", "duration", "tick", "targets", "party"]
+KEY_ORDER = ["coeff", "base", "coeffTick", "baseTick", "mana", "manaPct", "cast", "cd", "canCrit", "duration", "tick", "targets", "party", "level"]
 
 
 def lua_value(v):

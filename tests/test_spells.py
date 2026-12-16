@@ -36,6 +36,36 @@ class SchemaTests(unittest.TestCase):
         s = self.define(6, "{ manaPct = 0.2 }")
         self.assertEqual((s.filler, s.manaCost), (True, 0))                         # priced by the client at cast
 
+    def coeffs(self, s, level):
+        self.lua.execute(f"STUB.level = {level}")
+        return self.S.Coeffs(self.S, s)
+
+    def test_coefficients_are_whole_until_the_character_is_16_levels_past_the_rank(self):
+        s = self.define(30, "{ coeff = 0.857, coeffTick = 0.2, level = 24 }")
+        self.assertEqual(s.level, 24)
+        for level in (10, 24, 40):                                                 # under the rank's level (tests), at it, 16 past it
+            self.assertEqual(self.coeffs(s, level), (0.857, 0.2))
+
+    def test_coefficients_fall_as_the_character_outlevels_the_rank(self):
+        # In game, a shaman at 42 and at 53 (checklist B9): Healing Wave rank 5, learned at 24, read
+        # 0.77 and 0.366; rank 4, learned at 18, read 0.500 and 0.100. A straight ramp by the gap in
+        # levels: whole to 16.5, gone 21 levels on.
+        s = self.define(30, "{ coeff = 0.857, coeffTick = 0.2, level = 24 }")
+        for level, share in ((42, 1 - 1.5 / 21), (53, 1 - 12.5 / 21), (51, 0.5)):
+            coeff, tick = self.coeffs(s, level)
+            self.assertAlmostEqual(coeff, 0.857 * share)
+            self.assertAlmostEqual(tick, 0.2 * share)
+
+    def test_a_rank_far_outlevelled_keeps_nine_percent(self):
+        s = self.define(30, "{ coeff = 0.429, level = 1 }")                         # Healing Wave rank 1: 0.042 at 42, 0.036 at 53
+        for level in (42, 53, 60):
+            self.assertAlmostEqual(self.coeffs(s, level)[0], 0.429 * 0.09)
+
+    def test_a_spell_with_no_level_keeps_its_coefficients(self):
+        s = self.define(30, "{ coeff = 0.8, coeffTick = 0.1 }")
+        self.assertIsNone(s.level)
+        self.assertEqual(self.coeffs(s, 60), (0.8, 0.1))
+
     def test_alias_and_get(self):
         self.define(20473, "{ coeff = 0.429 }")
         self.S.Alias(self.S, 25914, 20473)
@@ -82,6 +112,7 @@ class DataTests(unittest.TestCase):
         cp = self.get(1277640)                              # Contingency Plan R5: periodic part only, a cooldown
         self.assertEqual((cp.base, cp.coeff, cp.baseTick, cp.coeffTick, cp.duration, cp.tick), (0, 0, 134, 0.2, 15, 3))
         self.assertEqual((cp.cd, cp.filler, cp.spellType), (True, False, 5))
+        self.assertEqual((self.get(939).level, self.get(8004).level, self.get(1064).level), (24, 20, 40))   # Healing Wave R5, Lesser Healing Wave R1, Chain Heal R1
 
     def test_manual_overrides_and_aliases(self):
         self.assertEqual(self.get(740).coeffTick, 0.214)
@@ -89,6 +120,7 @@ class DataTests(unittest.TestCase):
         self.assertEqual((pws.coeff, pws.base, pws.canCrit), (0.10, 928, False))
         sm = self.get(18562)
         self.assertEqual((sm.coeff, sm.base), (0.8, 776))
+        self.assertIsNone(sm.level)                        # its size is the HoT's it takes, not a rank's of its own
         self.assertEqual(self.get(25914).spellID, 20473)   # Holy Shock R2 heal event -> book id
 
     def test_lookup_tables_and_tracked_buffs(self):

@@ -177,6 +177,14 @@ class Derivatives(unittest.TestCase):
         heal(addon, "SPELL_HEAL", HL, expected * 1.1)             # +10% talent multiplier scales with it
         self.assertAlmostEqual(seg.t.heal, (0.714 + 0.714 * 1.1) * 1.05)
 
+    def test_an_outlevelled_rank_is_priced_with_what_is_left_of_its_coefficient(self):
+        # Healing Wave R5 (939: coeff .857, base 355, learned at 24) at level 53: 0.366 measured in
+        # game 2026-12-15, 1 - 12.5 / 21 of .857 by the ramp (Spells:Coeffs)
+        _, addon, seg = start("SHAMAN", extra="STUB.level = 53")  # SP 200, Nature crit 12%
+        coeff = 0.857 * (1 - 12.5 / 21)
+        heal(addon, "SPELL_HEAL", 939, 355 + coeff * 200)
+        self.assertAlmostEqual(seg.t.heal, coeff * 1.06)
+
     def test_crit_int_haste_per_point(self):
         _, addon, seg = start("PALADIN")                          # crit 10%, haste 0
         heal(addon, "SPELL_HEAL", HL, 1000)
@@ -236,6 +244,12 @@ class Derivatives(unittest.TestCase):
         self.assertAlmostEqual(seg.t.heal, 0.10)                  # cannot crit: nothing on top
         self.assertEqual((seg.t.crit, seg.t.int), (0, 0))
         self.assertAlmostEqual(seg.t.haste_hpct, 948 / 100)       # an instant gains from a shorter global cooldown
+
+    def test_an_outlevelled_shield_is_sized_with_what_is_left_of_its_coefficient(self):
+        _, addon, seg = start("PRIEST", extra="STUB.level = 60")
+        addon.StatParser.DecompShieldCast(addon.StatParser, "Player-1", 600)     # Power Word: Shield R3, learned at 18: base 162, 9% of .10
+        self.assertAlmostEqual(seg.totalHealing, 162 + 0.009 * 200)
+        self.assertAlmostEqual(seg.t.heal, 0.009)
 
     def test_filter_rules(self):
         lua, addon, seg = start("PALADIN")
@@ -336,6 +350,15 @@ class ApplyTotals(unittest.TestCase):
         self.apply(lua, 9858, ed + 7 * et)
         self.assertAlmostEqual(seg.t.heal, (0.286 + 7 * 0.071) * 1.06)   # Nature crit 12%
         self.assertAlmostEqual(seg.t.haste_hpct, (ed + 7 * et) * 1.06 / 100)   # a cast-time spell carries haste on both parts, as before
+
+    def test_an_outlevelled_rank_splits_its_parts_by_what_is_left_of_its_coefficients(self):
+        lua, addon, seg = start("DRUID", extra="STUB.level = 53")  # Regrowth R1, learned at 12: 9% of .286 and of .071 left
+        self.count(addon, 8936)
+        for _ in range(7):
+            self.count(addon, 8936, ev="SPELL_PERIODIC_HEAL")
+        cd, ct = 0.286 * 0.09, 0.071 * 0.09
+        self.apply(lua, 8936, (96 + cd * 200) + 7 * (13 + ct * 200))
+        self.assertAlmostEqual(seg.t.heal, (cd + 7 * ct) * 1.06)
 
     def test_tick_only_and_direct_only_spells(self):
         lua, addon, seg = start("DRUID")

@@ -17,6 +17,7 @@ eachRank("Power Word: Shield", function(s) s.coeff = 0.10 end);     -- Classic v
 -- Swiftmend heals "the full duration" of the HoT; approximated as Rejuvenation R11 (4 ticks: coeff 4*0.20, base 776).
 S[18562].coeff = 0.80;
 S[18562].base = 776;
+S[18562].level = nil; -- learned at 25, but its size is the HoT's it takes: not a rank the character outlevels (Spells:Coeffs)
 -- Healing Stream Totem, measured in game 2026-11-22 (level 37 shaman, rank 2, tooltip 6 a tick,
 -- Purification 3/5; checklist B4): 194 over 31 ticks at 0 +Healing (6.26 a tick: Purification's 6%
 -- is on the totem) and 223 over 30 ticks at 67 (7.43). The ratio gives 6 * (7.43 / 6.26 - 1) / 67 =

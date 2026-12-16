@@ -67,6 +67,11 @@ class BuildAndRender(unittest.TestCase):
         e = g.build_entry("PALADIN", "Holy Light", "Rank 9", {"id": 25292, "l": [["660 Mana", "40 yd range"], ["2.5 sec cast", ""]], "co": "71.4% of spell power (heal)", "d": "Heals a friendly target for 1,495 to 1,665."})
         self.assertEqual(g.render_entry(e), 'S:Define(25292, T.PALADIN, "Holy Light", { coeff = 0.714, base = 1580, mana = 660, cast = 2.5 }); -- Rank 9')
 
+    def test_the_level_a_rank_is_learned_at_is_kept(self):
+        # the +Healing coefficient of a rank falls as the character outlevels it (Spells:Coeffs)
+        e = g.build_entry("SHAMAN", "Healing Wave", "Rank 5", {"id": 939, "lv": "Learned at level 24", "l": [["200 Mana", "40 yd range"], ["3 sec cast", ""]], "co": "85.7% of spell power (heal)", "d": "Heals a friendly target for 328 to 382."})
+        self.assertEqual(g.render_entry(e), 'S:Define(939, T.SHAMAN, "Healing Wave", { coeff = 0.857, base = 355, mana = 200, cast = 3, level = 24 }); -- Rank 5')
+
     def test_penance_tick_base_defaults_to_direct_base(self):
         e = g.build_entry("PRIEST", "Penance", "Rank 1", {"id": 402174, "l": [["", "Enemy: 36 yd range"], ["100 Mana", "Friendly: 40 yd range"], ["Channeled", "12 sec cooldown"]], "co": "28.5% of spell power (heal), 28.5% of spell power (per tick)", "d": "Launches a volley of holy light at the target, causing 81 Holy damage to an enemy, or 184 healing to an ally, instantly and every 1 sec for 2 sec."})
         self.assertEqual(e["opts"], {"coeff": 0.285, "base": 184, "coeffTick": 0.285, "baseTick": 184, "mana": 100, "cast": -1, "duration": 2, "tick": 1})
@@ -88,16 +93,16 @@ class RealData(unittest.TestCase):
     def test_spot_values_from_json(self):
         text = g.render(g.collect())
         for line in [
-            'S:Define(25292, T.PALADIN, "Holy Light", { coeff = 0.714, base = 1580, mana = 660, cast = 2.5 }); -- Rank 9',
-            'S:Define(774, T.DRUID, "Rejuvenation", { coeffTick = 0.2, baseTick = 8, mana = 25, duration = 12, tick = 3 }); -- Rank 1',
-            'S:Define(9858, T.DRUID, "Regrowth", { coeff = 0.286, base = 1021, coeffTick = 0.071, baseTick = 142, mana = 525, cast = 2, duration = 21, tick = 3 }); -- Rank 9',
-            'S:Define(10623, T.SHAMAN, "Chain Heal", { coeff = 0.714, base = 506, mana = 405, cast = 2.5, targets = 3 }); -- Rank 3',
-            'S:Define(740, T.DRUID, "Tranquility", { baseTick = 90, mana = 375, cast = -1, cd = true, duration = 10, tick = 2, party = true }); -- Rank 1 (no coefficient in JSON)',
-            'S:Define(10901, T.PRIEST, "Power Word: Shield", { base = 928, mana = 500, canCrit = false }); -- Rank 10 (no coefficient in JSON)',
-            'S:Define(402174, T.PRIEST, "Penance", { coeff = 0.19, base = 266, coeffTick = 0.19, baseTick = 266, mana = 150, cast = -1, duration = 2, tick = 1 }); -- Rank 1',
-            'S:Define(5394, T.SHAMAN, "Healing Stream Totem", { baseTick = 5, mana = 40, duration = 300, tick = 2, party = true }); -- Rank 1 (no coefficient in JSON)',
-            'S:Define(1239243, T.SHAMAN, "Riptide", { coeffTick = 0.2, baseTick = 161, mana = 230, duration = 15, tick = 3 }); -- Rank 3',
-            'S:Define(1277462, T.PRIEST, "Contingency Plan", { coeffTick = 0.2, baseTick = 25, cd = true, duration = 15, tick = 3 }); -- Rank 1',
+            'S:Define(25292, T.PALADIN, "Holy Light", { coeff = 0.714, base = 1580, mana = 660, cast = 2.5, level = 60 }); -- Rank 9',
+            'S:Define(774, T.DRUID, "Rejuvenation", { coeffTick = 0.2, baseTick = 8, mana = 25, duration = 12, tick = 3, level = 4 }); -- Rank 1',
+            'S:Define(9858, T.DRUID, "Regrowth", { coeff = 0.286, base = 1021, coeffTick = 0.071, baseTick = 142, mana = 525, cast = 2, duration = 21, tick = 3, level = 60 }); -- Rank 9',
+            'S:Define(10623, T.SHAMAN, "Chain Heal", { coeff = 0.714, base = 506, mana = 405, cast = 2.5, targets = 3, level = 54 }); -- Rank 3',
+            'S:Define(740, T.DRUID, "Tranquility", { baseTick = 90, mana = 375, cast = -1, cd = true, duration = 10, tick = 2, party = true, level = 30 }); -- Rank 1 (no coefficient in JSON)',
+            'S:Define(10901, T.PRIEST, "Power Word: Shield", { base = 928, mana = 500, canCrit = false, level = 60 }); -- Rank 10 (no coefficient in JSON)',
+            'S:Define(402174, T.PRIEST, "Penance", { coeff = 0.19, base = 266, coeffTick = 0.19, baseTick = 266, mana = 150, cast = -1, duration = 2, tick = 1, level = 30 }); -- Rank 1',
+            'S:Define(5394, T.SHAMAN, "Healing Stream Totem", { baseTick = 5, mana = 40, duration = 300, tick = 2, party = true, level = 20 }); -- Rank 1 (no coefficient in JSON)',
+            'S:Define(1239243, T.SHAMAN, "Riptide", { coeffTick = 0.2, baseTick = 161, mana = 230, duration = 15, tick = 3, level = 60 }); -- Rank 3',
+            'S:Define(1277462, T.PRIEST, "Contingency Plan", { coeffTick = 0.2, baseTick = 25, cd = true, duration = 15, tick = 3, level = 20 }); -- Rank 1',
         ]:
             self.assertIn(line, text)
         self.assertGreaterEqual(text.count("S:Define("), 160)   # 167 rank entries at export 2026-11-13

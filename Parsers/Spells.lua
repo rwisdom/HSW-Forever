@@ -33,6 +33,7 @@ local aliases = {}; -- combat-log spell id -> spellbook id
 --    duration, tick      (periodic part: seconds it lasts, seconds between ticks)
 --    targets             (direct heal that lands on this many units at once; default 1)
 --    party               (true: the periodic part ticks on every group member, not only the target)
+--    level               (the level the rank is learned at; absent: the coefficients never fall, see Coeffs)
 function Spells:Define(id, spellType, spellName, o)
 	o = o or {};
 	local cast = o.cast or 0;
@@ -52,12 +53,29 @@ function Spells:Define(id, spellType, spellName, o)
 		tick = o.tick or 0,
 		targets = o.targets or 1,
 		party = o.party == true,
+		level = o.level,
 		cd = cd,
 		manaCost = mana,
 		filler = (mana > 0 or o.manaPct ~= nil) and not cd,
 	};
 	self[id] = s;
 	return s;
+end
+
+-- The +Healing coefficients of `s` at the character's level now: direct, per tick. A rank the
+-- character has outlevelled takes less from +Healing than its tooltip figure. Measured in game on
+-- a shaman at levels 42 and 53 (2026-11-26 and 2026-12-15, checklist B9; Healing Wave ranks 1 to
+-- 6, Lesser Healing Wave ranks 1 to 4, Chain Heal rank 1: fourteen coefficients): the share left
+-- follows the gap between the character's level and the level the rank is learned at. Whole to a
+-- gap of 16.5, then down a straight line over 21 levels to a floor of 9%. That is a fit to those
+-- fourteen, not the game's own rule: no other class, no HoT and no level above 53 has been
+-- measured, and every class is priced by it all the same.
+local FULL_GAP, RAMP_LEVELS, FLOOR = 16.5, 21, 0.09;
+function Spells:Coeffs(s)
+	if not s.level then return s.coeff, s.coeffTick end
+	local gap = (UnitLevel("player") or 1) - s.level;
+	local share = math.max(FLOOR, math.min(1, 1 - (gap - FULL_GAP) / RAMP_LEVELS));
+	return s.coeff * share, s.coeffTick * share;
 end
 
 -- Some heals log under a different id than the spellbook entry (Holy Shock heal, Penance bolts, ...).
