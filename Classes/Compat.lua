@@ -111,6 +111,13 @@ function Compat.UnitAura(unit, i, filter)
 	return Compat.PlainNumber(count), Compat.PlainNumber(expiration), source, spellId;
 end
 
+-- A combat flag is secret on Forever for a unit reached through a hostile one: not in combat then.
+function Compat.UnitInCombat(token)
+	local v = UnitAffectingCombat(token);
+	if issecretvalue and issecretvalue(v) then return false end
+	return v and true or false;
+end
+
 function Compat.GetSpellHaste()
 	if UnitSpellHaste then return UnitSpellHaste("player") or 0 end
 	if GetHaste then return GetHaste() or 0 end

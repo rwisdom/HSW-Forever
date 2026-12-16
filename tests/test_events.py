@@ -875,15 +875,19 @@ class OathOfLight(unittest.TestCase):
         self.assertFalse(addon.BuffTracker.TargetHas(addon.BuffTracker, "player", self.OATH))
 
 
-class DiscoverProbes(unittest.TestCase):
-    """Two reads ForeverAuras makes in combat (its code read 2026-12-04, not seen in game here): discover
-    mode writes what the client answers, and nothing is counted from them."""
-    WISDOM = 'STUB.spellDesc[19850] = "Places a Blessing on the friendly target, restoring 18 mana every 5 seconds for 1 |4hour:hrs;."'
-    BY_ID = 'BY_ID = {}; C_UnitAuras.GetUnitAuraBySpellID = function(unit, id) return BY_ID[id] end; HSW_TEST_ADDON.discoverSpells = true'
+class DiscoverLogCase(unittest.TestCase):
+    """What discover mode wrote, and a client with secret values."""
     SECRET = 'issecretvalue = function(v) return v == "SECRET" end'
 
     def said(self, addon):
         return [s.split(" AM ")[1] for s in addon.hsw.db["global"].discoverLog.values()]
+
+
+class DiscoverProbes(DiscoverLogCase):
+    """Two reads ForeverAuras makes in combat (its code read 2026-12-04, not seen in game here): discover
+    mode writes what the client answers, and nothing is counted from them."""
+    WISDOM = 'STUB.spellDesc[19850] = "Places a Blessing on the friendly target, restoring 18 mana every 5 seconds for 1 |4hour:hrs;."'
+    BY_ID = 'BY_ID = {}; C_UnitAuras.GetUnitAuraBySpellID = function(unit, id) return BY_ID[id] end; HSW_TEST_ADDON.discoverSpells = true'
 
     def test_buffs_are_asked_for_by_id_and_again_once_the_index_reads_close(self):
         lua, addon, seg = start(SHAMAN, 264, extra=self.BY_ID + "; " + self.WISDOM)
@@ -945,15 +949,11 @@ class DiscoverProbes(unittest.TestCase):
         self.assertEqual(self.said(addon), [])
 
 
-class CastTargetProbe(unittest.TestCase):
+class CastTargetProbe(DiscoverLogCase):
     """UnitSpellTargetName names the target of a unit's cast; BigWigs asks it of a boss and only shows the answer
     (its code read 2026-12-13, not seen in game here). Discover mode asks it of the player's healing casts."""
     ASK = ('ASKED = 0; function UnitSpellTargetName(unit) ASKED = ASKED + 1; local r = READS[ASKED]'
            ' if r == "REFUSE" then error("refused") end return r end; HSW_TEST_ADDON.discoverSpells = true')
-    SECRET = 'issecretvalue = function(v) return v == "SECRET" end'
-
-    def said(self, addon):
-        return [s.split(" AM ")[1] for s in addon.hsw.db["global"].discoverLog.values()]
 
     def heal(self, addon, target, guid, start=True):
         fire(addon, "UNIT_SPELLCAST_SENT", "player", target, guid, HW3)

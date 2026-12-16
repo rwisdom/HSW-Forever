@@ -10,6 +10,10 @@ function BuffTracker:Track(spellId)
 	self[spellId] = { expiration = 0, stacks = 0 };
 end
 
+function BuffTracker:Tracks(spellId)
+	return self[spellId] ~= nil;
+end
+
 function BuffTracker:UpdatePlayerBuffs()
 	local found = {};
 	for i = 1, 40 do

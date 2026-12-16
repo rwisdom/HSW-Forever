@@ -273,6 +273,12 @@ local function auraName(id)
 	return auraNames[id];
 end
 
+-- A buff the count takes mana from: a drink, a lasting buff, or Mana Spring, whose text is empty.
+function ManaDeficit.GivesMana(spellID)
+	return (ManaDeficit.DrinkRateOf(spellID) or 0) > 0 or (ManaDeficit.BuffRateOf(spellID) or 0) > 0
+		or auraName(spellID) == "Mana Spring";
+end
+
 -- Mana per second of the Mana Spring Totem rank the player last cast; with no cast seen (a
 -- /reload, another shaman's totem) of the highest rank the client describes.
 function ManaDeficit:SpringRate()

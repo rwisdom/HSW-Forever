@@ -23,6 +23,7 @@ CORE_FILES = [
     "Classes/Queues.lua",
     "Classes/OptionsBuilder.lua",
     "Classes/TalentValues.lua",
+    "Classes/DiscoverProbes.lua",
     "Parsers/Spells.lua",
     "Parsers/Spells_Generated.lua",
     "Parsers/Spells_Manual.lua",

@@ -58,7 +58,7 @@ S:Alias(10461, 10463); -- Rank 5
 	Spec constants, lookup sets, tracked buffs
 ------------------------------------------------------------------------------]]
 addon.Priest  = { InnerFocus = 14751, InnerFocusDuration = 60, WeakenedSoul = 6788, WeakenedSoulDuration = 15 };
-addon.Druid   = { Clearcasting = 16870 };
+addon.Druid   = { Clearcasting = 16870, Innervate = 29166 };
 addon.Shaman  = { WaterShield = 408510, WaterShieldDuration = 600, WaterShieldGlobes = 3, WaterShieldReturn = 0.02 }; -- verified in game 2026-10-21: cast id and aura id are both 408510, 3 charges, 600 s
 addon.Paladin = { OathOfLight = 1328548, OathOfLightDuration = 3600 }; -- talent spell (hotfix 2026-10-30; 1 hour since Blizzard's notes of 12 Dec 2026, 5 min before); marked on its target at cast (Events.lua)
 -- Flat healing the Oath adds on its target, subtracted before the +Healing derivative
