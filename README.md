@@ -99,9 +99,10 @@ for stays "Trash".
 
 In the options and history window (`/hsw`), with "Log Casts and Heals per Segment" on (off by
 default: the rows live in the saved variables and a raid night can add megabytes), each logged
-segment's page has a "Casts and Heals" box with a CSV of every cast (a shaman's Water Shield recasts among them), every attributed heal (no amount:
-the client hides them) and one total row per spell (time, spell, target, amount, crit, mana) the
-weights were built from; click in it, Ctrl+A, Ctrl+C to copy.
+segment's page has a "Casts and Heals" box with a CSV of every cast (a shaman's Water Shield recasts
+among them), every attributed heal (no amount: the client hides them) and one total row per spell
+(time, spell, target, amount, crit, mana) the weights were built from; click in it, Ctrl+A, Ctrl+C
+to copy.
 
 For a Resto Shaman a logged segment's page lists the talents taken, one row each: points, what a
 point was worth and what the talent was worth in that fight, with a totals row. Values are in points
@@ -116,16 +117,17 @@ proc effects are not counted. Other specs see their talents as a row of icons.
 ## Commands
 
 `/hsw` opens the options and history window. `/hsw show`, `/hsw hide`, `/hsw lock`, `/hsw unlock`
-control the window. `/hsw spec` prints the detected spec, `/hsw stats` the character values in use, `/hsw regen` the Spirit-regen rate
-(0.25 mana/s per Spirit under 50 Spirit, 0.125 from 50, gear MP5 taken out), `/hsw mana` the last
-changes to the mana count (each cast, return, potion and full-bar reset); the last 5,000 are also
-kept in the saved variables (`manaLog` in `HealerStatWeights.lua`). `/hsw discover on`
-narrates fight boundaries and pricing to chat and reports unknown healing spells, unattributed heals
-and fights the meter recorded no healing for; it also writes what three trial reads answer (your
-buffs asked for by spell id on each aura change, a totem's slot on each totem change, the target of
-each healing cast as `UnitSpellTargetName` names it), and starts with one line naming the addon's
-version and your character's race, class, level and spec. `/hsw start` opens a test segment anywhere and prints
-every heal it allocates; `/hsw end` closes it. `/hsw debug` dumps the current segment's counters.
+control the window. `/hsw spec` prints the detected spec, `/hsw stats` the character values in use,
+`/hsw regen` the Spirit-regen rate (0.25 mana/s per Spirit under 50 Spirit, 0.125 from 50, gear MP5
+taken out), `/hsw mana` the last changes to the mana count (each cast, return, potion and full-bar
+reset); the last 5,000 are also kept in the saved variables (`manaLog` in `HealerStatWeights.lua`).
+`/hsw discover on` narrates fight boundaries and pricing to chat and reports unknown healing spells,
+unattributed heals and fights the meter recorded no healing for; it also writes what three trial
+reads answer (your buffs asked for by spell id on each aura change, a totem's slot on each totem
+change, the target of each healing cast as `UnitSpellTargetName` names it), and starts with one line
+naming the addon's version and your character's race, class, level and spec. `/hsw start` opens a
+test segment anywhere and prints every heal it allocates; `/hsw end` closes it. `/hsw debug` dumps
+the current segment's counters.
 
 Bug reports and unknown-spell reports (what `/hsw discover on` prints) are welcome on the
 [issues page](https://github.com/rwisdom/HSW-Forever/issues). To help with the checks that can only
