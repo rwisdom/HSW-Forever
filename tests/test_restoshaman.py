@@ -9,7 +9,7 @@ WATER_SHIELD = 408510
 
 
 def later_crit(lua, addon):
-    """A Healing Wave crit some seconds after the last heal: a cast of its own, past the wait between globes (3.5 s)."""
+    """A Healing Wave crit some seconds after the last heal: a cast of its own, past the wait between globes (3.6 s)."""
     lua.execute("STUB.time = STUB.time + 4")
     heal(addon, "SPELL_HEAL", HW, 1500, crit=True)
 
@@ -108,22 +108,23 @@ class RestoShamanTests(unittest.TestCase):
         count(addon, "SPELL_HEAL", CHAIN, crit=True)
         count(addon, "SPELL_HEAL", CHAIN, crit=True)            # the same frame
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 2))   # one return, and the second globe stays
-        lua.execute("STUB.time = STUB.time + 3.5")
+        lua.execute("STUB.time = STUB.time + 4")
         count(addon, "SPELL_HEAL", CHAIN, crit=True)            # a crit once the wait is over takes the next
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (120, 1))
 
-    def test_a_crit_within_three_and_a_half_seconds_of_a_return_takes_no_globe(self):
-        # Timed in game 2026-12-15 from hits on the shaman, which spend globes as crits do (checklist
-        # B12): of 36 globes none went less than 3.7 s after the one before, and hits 3.2 to 3.5 s
-        # after a globe took nothing.
+    def test_a_crit_within_the_wait_of_a_return_takes_no_globe(self):
+        # Timed in game (checklist B12). 2026-12-15, hits on the shaman, which spend globes as crits
+        # do: of 36 globes none went less than 3.7 s after the one before, and hits 3.2 to 3.5 s after
+        # a globe took nothing. 2026-12-16, 25 heal crits out of combat, the globes read off the
+        # buff: the six that got nothing came 3.0 to 3.5 s after a globe, the nearest that took one 4.4.
         lua, addon, seg = start("SHAMAN", RESTO, FILES)         # max mana 3000
         bt = addon.BuffTracker
         bt.MarkCast(bt, WATER_SHIELD, 600, 3)
         count(addon, "SPELL_HEAL", HW, crit=True)
-        lua.execute("STUB.time = STUB.time + 3.25")
+        lua.execute("STUB.time = STUB.time + 3.5")
         count(addon, "SPELL_HEAL", HW, crit=True)               # inside the wait: no return, and its globe stays
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 2))
-        lua.execute("STUB.time = STUB.time + 0.25")             # 3.5 s after the return, not after the crit that got nothing
+        lua.execute("STUB.time = STUB.time + 0.125")            # 3.625 s after the return, not after the crit that got nothing
         count(addon, "SPELL_HEAL", HW, crit=True)
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (120, 1))
 

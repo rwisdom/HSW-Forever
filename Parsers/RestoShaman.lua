@@ -48,9 +48,11 @@ end
 -- two casts' crits can be a second or two apart). Timed in game 2026-12-15 from hits on the
 -- shaman, which spend globes the same way (checklist B12): of 36 globes none went less than 3.7 s
 -- after the one before, hits 3.2 to 3.5 s after a globe took nothing, and a recast did not end
--- the wait. That a crit's globe and a hit's share the wait is taken from the tooltip, not timed.
+-- the wait. Heal crits keep the same wait (2026-12-16, 25 crits out of combat, the globes read
+-- off the buff): the six that got nothing came 3.0 to 3.5 s after a globe, the nearest that took
+-- one 4.4 s. So the wait is 3.5 s or a little more, and at most 3.8.
 -- A globe a hit took in a fight is not seen here, so the wait after one is not kept.
-local GLOBE_WAIT = 3.5;
+local GLOBE_WAIT = 3.6;
 local lastReturn; -- GetTime() of the last crit that took a globe
 local function ManaReturn(ev, s, heal, destUnit)
 	local shield = addon.Shaman.WaterShield;
