@@ -170,13 +170,22 @@ class RestoShamanTests(unittest.TestCase):
             self.assertEqual((s.name, s.spellID), ("Healing Stream Totem", totem))
 
     def test_healing_stream_ticks_carry_a_measured_coefficient_and_cannot_crit(self):
-        # Measured in game 2026-11-22 (rank 2, tooltip 6 a tick, Purification 3/5): 194 over 31 ticks at 0 +Healing,
-        # 223 over 30 at 67. None of 103 ticks seen was a crit.
+        # Measured in game 2026-12-16 (level 53, rank 2, 296 +Healing, Purification 5/5): 2,103 over 156 ticks,
+        # 12.67 a tick with the 20 flagged as crits counted one and a half; the tooltip reads 12, and 6 at 0 +Healing.
         _, addon, seg = start("SHAMAN", RESTO, FILES)           # +Healing 200, Mental Quickness 2/2
         heal(addon, "SPELL_PERIODIC_HEAL", 6375, 92)
-        self.assertAlmostEqual(seg.t.heal, 0.016 * 92 / (6 + 0.016 * 200))   # no crits on top of it
+        self.assertAlmostEqual(seg.t.heal, 0.0186 * 92 / (6 + 0.0186 * 200))   # no crits on top of it
         self.assertEqual(seg.t.crit, 0)
         self.assertAlmostEqual(seg.t.int, 0.30 * seg.t.heal)    # Mental Quickness only: no crit for Intellect to buy
+
+    def test_healing_stream_ticks_keep_their_coefficient_at_any_level(self):
+        # In game 2026-12-16, level 53: the tooltip of rank 1 (learned at 20) reads 11 a tick at 296 +Healing and
+        # rank 2's (learned at 30) 12, both (base + 0.0186 x 296) x 1.10. The ramp of Spells:Coeffs would leave
+        # 21% and 69% of the coefficient.
+        for totem, base in ((5394, 5), (6375, 6)):
+            _, addon, seg = start("SHAMAN", RESTO, FILES, extra="STUB.level = 53")
+            heal(addon, "SPELL_PERIODIC_HEAL", totem, 92)
+            self.assertAlmostEqual(seg.t.heal, 0.0186 * 92 / (base + 0.0186 * 200))
 
     def test_a_crit_counted_under_the_totem_does_not_shrink_its_healing(self):
         # The totem takes any heal nothing else explains (HealMatcher), so another healer's crit can be counted
@@ -186,7 +195,7 @@ class RestoShamanTests(unittest.TestCase):
         count(addon, "SPELL_PERIODIC_HEAL", 6375, crit=True)
         count(addon, "SPELL_PERIODIC_HEAL", 6375)
         lua.execute("local a = HSW_TEST_ADDON; a.StatParser:ApplyTotals(a.SegmentManager:Get(0), { [6371] = 18 })")
-        self.assertAlmostEqual(seg.t.heal, 0.016 * 18 / (6 + 0.016 * 200))   # 0.0313; with one of the three taken as a crit it was 0.0268
+        self.assertAlmostEqual(seg.t.heal, 0.0186 * 18 / (6 + 0.0186 * 200))   # 0.0344; with one of the three taken as a crit it is 0.0295
 
     def test_healing_stream_totem_is_not_a_filler(self):
         # One totem stands at a time, for 5 min: more mana buys no more of its healing. Dropped before the pull

@@ -206,7 +206,8 @@ Consequences and known limits:
   then less on a straight line over the next 21 levels, down to 9% of it. This is a fit to fourteen
   coefficients measured on a shaman at levels 42 and 53 (Healing Wave, Lesser Healing Wave, Chain
   Heal), applied to every class's ranked spells; no HoT, no other class and no level above 53 has
-  been measured yet.
+  been measured yet. Healing Stream Totem is left out: its low ranks kept their whole coefficient
+  at level 53.
 - Power Word: Shield is credited at cast with its expected size (Classic coefficient); Illumination
   and Water Shield mana is credited on each crit. Water Shield has three globes (four with an item
   that adds one, read off the buff out of combat): a heal crit spends

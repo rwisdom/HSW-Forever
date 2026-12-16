@@ -18,14 +18,21 @@ eachRank("Power Word: Shield", function(s) s.coeff = 0.10 end);     -- Classic v
 S[18562].coeff = 0.80;
 S[18562].base = 776;
 S[18562].level = nil; -- learned at 25, but its size is the HoT's it takes: not a rank the character outlevels (Spells:Coeffs)
--- Healing Stream Totem, measured in game 2026-11-22 (level 37 shaman, rank 2, tooltip 6 a tick,
--- Purification 3/5; checklist B4): 194 over 31 ticks at 0 +Healing (6.26 a tick: Purification's 6%
--- is on the totem) and 223 over 30 ticks at 67 (7.43). The ratio gives 6 * (7.43 / 6.26 - 1) / 67 =
--- 0.017, and 0.015 with the 6% taken as given: 0.016. Classic's 0.045 would make a tick 9.6 at 67.
--- None of 103 ticks seen was a crit: the totem's healing cannot crit.
+-- Healing Stream Totem, measured in game 2026-12-16 (level 53 shaman, rank 2, 296 +Healing,
+-- Purification 5/5; checklist B11): 2,103 over 156 ticks in two fights, 12.67 a tick with the 20
+-- flagged as crits counted one and a half, so (12.67 / 1.10 - 6) / 296 = 0.0186. The tooltip reads 12
+-- a tick there and 6 at 0 +Healing (Purification's 10% is on the totem); the two tooltips below
+-- allow 0.0169 to 0.0197. The first measurement (2026-11-22, level 37, 30 ticks at 67 +Healing) gave
+-- 0.016, give or take 0.005. Classic's 0.045 would make a tick 21 at 296.
+-- No level: the coefficient does not fall as the character outlevels the rank (Spells:Coeffs). At
+-- level 53 rank 1, learned at 20, reads 11 a tick at 296 +Healing and rank 2, learned at 30, reads
+-- 12: both the whole 0.0186, where the ramp would leave 21% and 69% of it.
+-- canCrit = false stands from 2026-11-22, when none of 103 ticks was a crit. On 2026-12-16 20 of 156
+-- were, each for one and a half: to be changed once it is known whether such a crit takes a Water
+-- Shield globe.
 -- Not a filler: one stands at a time, for 5 min, so more mana buys no more of its healing, and one
 -- dropped before the pull heals through the fight with no mana spent in it.
-eachRank("Healing Stream Totem", function(s) s.coeffTick = 0.016; s.canCrit = false; s.filler = false end);
+eachRank("Healing Stream Totem", function(s) s.coeffTick = 0.0186; s.level = nil; s.canCrit = false; s.filler = false end);
 -- Prayer of Mending keeps coeff 0 (_SP = 0) until measured in game.
 
 --[[----------------------------------------------------------------------------
