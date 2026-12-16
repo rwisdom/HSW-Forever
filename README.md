@@ -176,7 +176,7 @@ up ticks has not been checked in game.
 
 This is a port of Bastas' retail HealerStatWeights (v1.9.1). Spell and talent data come from the
 talentsforever.com export of the Forever client (build 1.60.1.70755 with the server hotfixes through
-12 Nov 2026); numbers can lag live tuning.
+4 Dec 2026 and Blizzard's development notes of 12 Dec 2026); numbers can lag live tuning.
 
 ## How it works on Forever, and what that means
 
