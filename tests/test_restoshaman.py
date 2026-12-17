@@ -5,6 +5,7 @@ FILES = ["Parsers/RestoShaman.lua"]
 RESTO = [("Elemental", []), ("Enhancement", [("Mental Quickness", 2)]), ("Restoration", [("Tidal Mastery", 5)])]
 HW = 25357          # Healing Wave R10: coeff .857 base 1615, 620 mana
 CHAIN = 10623       # Chain Heal R3
+RIPTIDE = 408521
 WATER_SHIELD = 408510
 
 
@@ -139,6 +140,35 @@ class RestoShamanTests(unittest.TestCase):
         lua.execute("STUB.time = STUB.time + 1")
         count(addon, "SPELL_HEAL", HW, crit=True)
         self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 3))
+
+    def test_a_ticks_crit_takes_no_globe(self):
+        # Maraudon 2026-12-16 (checklist B12): the globes read off the buff before and after 26 fights. Every
+        # crit taking one gives 56 gone, direct heals' crits alone 31 to 45; 44 went, and in 13 fights the
+        # buff kept globes that tick crits were credited for. The player saw no Riptide crit take one.
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)         # max mana 3000
+        bt = addon.BuffTracker
+        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
+        count(addon, "SPELL_PERIODIC_HEAL", RIPTIDE, crit=True)
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (0, 3))
+        count(addon, "SPELL_HEAL", HW, crit=True)               # the same instant: the tick began no wait
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (60, 2))
+
+    def test_the_shields_part_of_crit_goes_to_direct_heals_only(self):
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)         # Nature crit 12% + 5%
+        bt = addon.BuffTracker
+        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
+        for i in range(10):
+            seg.IncFillerCasts(seg, 620)
+            lua.execute("STUB.time = STUB.time + 4")
+            count(addon, "SPELL_HEAL", HW, crit=i == 0)         # one crit, one return of 60
+        for i in range(8):
+            count(addon, "SPELL_PERIODIC_HEAL", RIPTIDE, crit=i < 2)   # two tick crits: no globe for them to find
+        self.assertEqual(seg.manaRestore, 60)
+        lua.execute(f"local a = HSW_TEST_ADDON; a.StatParser:ApplyTotals(a.SegmentManager:Get(0), {{ [{HW}] = 10500, [{RIPTIDE}] = 1800 }})")
+        # the one crit that could take a globe took one (found 1 of 1), and its mana is spread over the ten direct hits
+        shield = 60 * (12300 / (10 * 620 - 60)) / (100 * 0.17)
+        self.assertAlmostEqual(seg.spells["Riptide"].crit, crit_per_pct(1800 * 8 / (8 + 2 * 0.5)))
+        self.assertAlmostEqual(seg.spells["Healing Wave"].crit, crit_per_pct(10000) + shield)
 
     def test_a_crit_that_takes_the_last_globe_counts_an_emptied_shield(self):
         lua, addon, seg = start("SHAMAN", RESTO, FILES)

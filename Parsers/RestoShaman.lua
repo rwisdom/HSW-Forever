@@ -4,7 +4,7 @@ addon.SpecInfo = addon.SpecInfo or {};
 addon.SpecInfo[addon.SpellType.SHAMAN] = {
 	{
 		key = "Resto Shaman",
-		value = "Crit includes the mana Water Shield returned on the fight's heal crits (2% of max mana a globe, valued at filler healing-per-mana): one percent more crit is worth that mana over a hundred times your crit chance, times the share of the fight's crits that found a globe (one more crit also empties the shield sooner). Recast the shield whenever it is below three globes and that share stays near one. The returned mana also comes off the filler mana spent. Intellect includes Mental Quickness (Healing from Int). Riptide's Chain Heal bonus and Healing Way are captured automatically from the heal amounts. Healing Stream Totem ticks carry the coefficient measured in game (0.0186 a tick) and cannot crit. Earthfury: with 5 pieces the average mana returned comes off the Healing Wave and Lesser Healing Wave cost; with 8 pieces Healing Wave jumps are credited to Healing Wave.",
+		value = "Crit includes the mana Water Shield returned on the fight's direct heal crits (2% of max mana a globe, valued at filler healing-per-mana; a tick's crit, Riptide's among them, takes no globe): one percent more crit is worth that mana over a hundred times your crit chance, times the share of those crits that found a globe (one more crit also empties the shield sooner). Recast the shield whenever it is below three globes and that share stays near one. The returned mana also comes off the filler mana spent. Intellect includes Mental Quickness (Healing from Int). Riptide's Chain Heal bonus and Healing Way are captured automatically from the heal amounts. Healing Stream Totem ticks carry the coefficient measured in game (0.0186 a tick) and cannot crit. Earthfury: with 5 pieces the average mana returned comes off the Healing Wave and Lesser Healing Wave cost; with 8 pieces Healing Wave jumps are credited to Healing Wave.",
 	},
 	{
 		key = "Values",
@@ -34,10 +34,11 @@ end
 	form holds there as `found` nears 1; it holds to first order for crits of one Chain Heal
 	landing in one instant as well. So:
 	value per 1% crit = returned mana / (100 * C) * found * HPM over the fight, spread evenly
-	over its hits that can crit.
+	over its direct hits that can crit. A tick's crit takes no globe (ManaReturn), so ticks
+	carry none of it and are not among the crits that could have found one.
 ------------------------------------------------------------------------------]]
 local function CriticalStrike(ev, s, heal, destUnit, C, CB, seg, fight)
-	if not s.canCrit or C <= 0 or fight.critHits == 0 or fight.critsLanded == 0 then return 0 end
+	if ev == "SPELL_PERIODIC_HEAL" or not s.canCrit or C <= 0 or fight.critHits == 0 or fight.critsLanded == 0 then return 0 end
 	local found = math.min(fight.shieldReturns / fight.critsLanded, 1);
 	return fight.shieldMana * found / fight.critHits / (100 * C) * seg:GetFillerHPM();
 end
@@ -52,11 +53,14 @@ end
 -- off the buff): the six that got nothing came 3.0 to 3.5 s after a globe, the nearest that took
 -- one 4.4 s. So the wait is 3.5 s or a little more, and at most 3.8.
 -- A globe a hit took in a fight is not seen here, so the wait after one is not kept.
+-- A tick's crit takes no globe (Maraudon 2026-12-16, the globes read off the buff before and after
+-- 26 fights: 44 went, direct heals' crits alone give 31 to 45 and every crit 56; and the player's
+-- own eye on Riptide).
 local GLOBE_WAIT = 3.6;
 local lastReturn; -- GetTime() of the last crit that took a globe
 local function ManaReturn(ev, s, heal, destUnit)
 	local shield = addon.Shaman.WaterShield;
-	if not s.canCrit or addon.BuffTracker:Get(shield) == 0 then return 0 end
+	if ev == "SPELL_PERIODIC_HEAL" or not s.canCrit or addon.BuffTracker:Get(shield) == 0 then return 0 end
 	local now = GetTime();
 	if lastReturn and now - lastReturn < GLOBE_WAIT then return 0 end
 	lastReturn = now;

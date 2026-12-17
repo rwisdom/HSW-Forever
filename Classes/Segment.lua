@@ -52,7 +52,7 @@ function Segment.Create(id)
 	self.shieldsEmptied = 0;    -- times a heal crit spent Water Shield's last globe (Parsers/RestoShaman.lua)
 	self.shieldMana = 0;        -- mana Water Shield returned on heal crits: manaRestore less the globes that went to hits (Parsers/RestoShaman.lua)
 	self.shieldReturns = 0;     -- and how many crits returned it
-	self.critHits = 0;          -- a fight's hits that can crit, as priced (StatParser:ApplyTotals)
+	self.critHits = 0;          -- a fight's direct hits that can crit, as priced (StatParser:ApplyTotals)
 	self.critsLanded = 0;       -- and how many of them crit
 	return self;
 end

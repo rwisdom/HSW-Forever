@@ -413,10 +413,11 @@ function StatParser:ApplyTotals(seg, totals)
 			end
 		end
 	end
-	-- what a parser spreads a fight-wide crit effect over, and how many of those hits crit (Water Shield's returns)
+	-- what a parser spreads a fight-wide crit effect over, and how many of those hits crit (Water Shield's
+	-- returns: direct heals only, a tick's crit takes no globe)
 	seg.critHits, seg.critsLanded = 0, 0;
 	for _, p in ipairs(parts) do
-		if p[2].canCrit then seg.critHits, seg.critsLanded = seg.critHits + p[4], seg.critsLanded + p[6] end
+		if p[2].canCrit and p[1] == "SPELL_HEAL" then seg.critHits, seg.critsLanded = seg.critHits + p[4], seg.critsLanded + p[6] end
 	end
 	for _, p in ipairs(parts) do
 		self:PriceHealing(p[1], p[2], p[3], p[4], p[5], f, segments);
