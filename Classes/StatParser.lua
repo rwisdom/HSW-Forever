@@ -13,7 +13,7 @@ addon.FSR_SECONDS = 5;              -- five-second rule
 local IntPerCritByLevel = {
 	PALADIN = { [10] = 16.3, [30] = 31.9, [60] = 59.9 }, -- 10: measured in game 2026-10-23 (51 Int -> +3.13% crit after 13 rating)
 	PRIEST  = { [30] = 26.9, [60] = 59.5 },
-	SHAMAN  = { [26] = 24.4, [28] = 26.3, [30] = 28.2, [60] = 59.2 }, -- measured in game: 26 on 2026-11-12 (53 Int -> +2.168% crit), 28 on 2026-10-22 (33 Int -> +1.254% crit)
+	SHAMAN  = { [26] = 24.4, [28] = 26.3, [30] = 28.2, [60] = 59.2 }, -- measured in game: 26 on 2026-11-12 (53 Int -> +2.168% crit), 28 on 2026-10-22 (33 Int -> +1.254% crit), 60 on 2026-12-25 (17 Int -> +0.287% crit)
 	DRUID   = { [30] = 28.4, [60] = 59.9 },
 };
 
