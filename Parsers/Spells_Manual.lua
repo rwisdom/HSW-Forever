@@ -27,12 +27,13 @@ S[18562].level = nil; -- learned at 25, but its size is the HoT's it takes: not 
 -- No level: the coefficient does not fall as the character outlevels the rank (Spells:Coeffs). At
 -- level 53 rank 1, learned at 20, reads 11 a tick at 296 +Healing and rank 2, learned at 30, reads
 -- 12: both the whole 0.0186, where the ramp would leave 21% and 69% of it.
--- canCrit = false stands from 2026-11-22, when none of 103 ticks was a crit. On 2026-12-16 20 of 156
--- were, each for one and a half: to be changed once it is known whether such a crit takes a Water
--- Shield globe.
+-- The ticks crit, each for one and a half: 20 of 156 on 2026-12-16 and 6 of 56 on 2026-12-26 (level
+-- 60, rank 5, out of combat). None of 103 did on 2026-11-22, and canCrit was false from then until
+-- the second of those runs showed that such a crit takes no Water Shield globe (the globes read off
+-- the buff at every tick: three throughout; RestoShaman's ManaReturn gives a tick none).
 -- Not a filler: one stands at a time, for 5 min, so more mana buys no more of its healing, and one
 -- dropped before the pull heals through the fight with no mana spent in it.
-eachRank("Healing Stream Totem", function(s) s.coeffTick = 0.0186; s.level = nil; s.canCrit = false; s.filler = false end);
+eachRank("Healing Stream Totem", function(s) s.coeffTick = 0.0186; s.level = nil; s.filler = false end);
 -- Prayer of Mending keeps coeff 0 (_SP = 0) until measured in game.
 
 --[[----------------------------------------------------------------------------

@@ -124,7 +124,7 @@ class DataTests(unittest.TestCase):
         self.assertIsNone(sm.level)                        # its size is the HoT's it takes, not a rank's of its own
         for totem in (5394, 6375, 6377, 10462, 10463):     # Healing Stream Totem, rank 1 to 5
             hst = self.get(totem)
-            self.assertEqual((hst.coeffTick, hst.canCrit, hst.filler), (0.0186, False, False))
+            self.assertEqual((hst.coeffTick, hst.canCrit, hst.filler), (0.0186, True, False))
             self.assertIsNone(hst.level)                   # rank 1 read 11 and rank 2 read 12 a tick at level 53: no ramp
         self.assertEqual(self.get(25914).spellID, 20473)   # Holy Shock R2 heal event -> book id
 

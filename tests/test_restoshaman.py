@@ -199,14 +199,24 @@ class RestoShamanTests(unittest.TestCase):
             s = addon.Spells.Get(addon.Spells, tick)
             self.assertEqual((s.name, s.spellID), ("Healing Stream Totem", totem))
 
-    def test_healing_stream_ticks_carry_a_measured_coefficient_and_cannot_crit(self):
+    def test_healing_stream_ticks_carry_a_measured_coefficient_and_crit(self):
         # Measured in game 2026-12-16 (level 53, rank 2, 296 +Healing, Purification 5/5): 2,103 over 156 ticks,
         # 12.67 a tick with the 20 flagged as crits counted one and a half; the tooltip reads 12, and 6 at 0 +Healing.
-        _, addon, seg = start("SHAMAN", RESTO, FILES)           # +Healing 200, Mental Quickness 2/2
+        # 2026-12-26, out of combat: 6 of 56 ticks crit.
+        _, addon, seg = start("SHAMAN", RESTO, FILES)           # +Healing 200, Mental Quickness 2/2, Nature crit 12% + 5%
         heal(addon, "SPELL_PERIODIC_HEAL", 6375, 92)
-        self.assertAlmostEqual(seg.t.heal, 0.0186 * 92 / (6 + 0.0186 * 200))   # no crits on top of it
-        self.assertEqual(seg.t.crit, 0)
-        self.assertAlmostEqual(seg.t.int, 0.30 * seg.t.heal)    # Mental Quickness only: no crit for Intellect to buy
+        self.assertAlmostEqual(seg.t.heal, 0.0186 * 92 / (6 + 0.0186 * 200) * crits(0.17))
+        self.assertAlmostEqual(seg.t.crit, crit_per_pct(92))
+        self.assertAlmostEqual(seg.t.int, crit_per_pct(92) / 28.2 + 0.30 * seg.t.heal)
+
+    def test_a_totem_ticks_crit_takes_no_globe(self):
+        # In game 2026-12-26 (level 60, out of combat, the globes read off the buff at every tick): six of the
+        # totem's 56 ticks crit, four of them 3.9 to 8 s apart, and the shield kept its three globes throughout.
+        lua, addon, seg = start("SHAMAN", RESTO, FILES)         # max mana 3000
+        bt = addon.BuffTracker
+        bt.MarkCast(bt, WATER_SHIELD, 600, 3)
+        count(addon, "SPELL_PERIODIC_HEAL", 6375, crit=True)
+        self.assertEqual((seg.manaRestore, bt.Get(bt, WATER_SHIELD)), (0, 3))
 
     def test_healing_stream_ticks_keep_their_coefficient_at_any_level(self):
         # In game 2026-12-16, level 53: the tooltip of rank 1 (learned at 20) reads 11 a tick at 296 +Healing and
@@ -215,17 +225,18 @@ class RestoShamanTests(unittest.TestCase):
         for totem, base in ((5394, 5), (6375, 6)):
             _, addon, seg = start("SHAMAN", RESTO, FILES, extra="STUB.level = 53")
             heal(addon, "SPELL_PERIODIC_HEAL", totem, 92)
-            self.assertAlmostEqual(seg.t.heal, 0.0186 * 92 / (base + 0.0186 * 200))
+            self.assertAlmostEqual(seg.t.heal, 0.0186 * 92 / (base + 0.0186 * 200) * crits(0.17))
 
-    def test_a_crit_counted_under_the_totem_does_not_shrink_its_healing(self):
-        # The totem takes any heal nothing else explains (HealMatcher), so another healer's crit can be counted
-        # under it. The totem cannot crit: the meter's total is all non-crit healing as it stands.
+    def test_a_totem_tick_flagged_a_crit_is_taken_out_of_its_total_as_one(self):
+        # The totem's ticks crit for one and a half, so its total from the meter holds crit healing. The totem
+        # also takes any heal nothing else explains (HealMatcher): another healer's crit counted under it is
+        # taken out the same way, the two cannot be told apart.
         lua, addon, seg = start("SHAMAN", RESTO, FILES)         # +Healing 200
         count(addon, "SPELL_PERIODIC_HEAL", 6375)
         count(addon, "SPELL_PERIODIC_HEAL", 6375, crit=True)
         count(addon, "SPELL_PERIODIC_HEAL", 6375)
         lua.execute("local a = HSW_TEST_ADDON; a.StatParser:ApplyTotals(a.SegmentManager:Get(0), { [6371] = 18 })")
-        self.assertAlmostEqual(seg.t.heal, 0.0186 * 18 / (6 + 0.0186 * 200))   # 0.0344; with one of the three taken as a crit it is 0.0295
+        self.assertAlmostEqual(seg.t.heal, 0.0186 * (18 * 3 / 3.5) / (6 + 0.0186 * 200) * crits(0.17))   # three ticks and a half of 5.14
 
     def test_healing_stream_totem_is_not_a_filler(self):
         # One totem stands at a time, for 5 min: more mana buys no more of its healing. Dropped before the pull
