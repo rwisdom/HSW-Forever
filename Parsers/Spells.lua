@@ -69,8 +69,10 @@ end
 -- coefficients): the share left follows the gap between the character's level and the level the
 -- rank is learned at. Whole to a gap of 17.3, then down a straight line over 19.8 levels to a
 -- floor of 9%. That is a fit to those twenty-nine, not the game's own rule (16.5 and 21 levels
--- until the level 60 run, which read on that ramp too). No other class and no HoT has been
--- measured, and every class is priced by it all the same.
+-- until the level 60 run, which read on that ramp too). No other class has been measured, and
+-- every class is priced by it all the same, its HoTs too. The two periodic heals measured kept
+-- their whole coefficient and are left out (Healing Stream Totem, and Riptide rank 1 at level 60:
+-- Spells_Manual.lua); no other HoT has been measured.
 local FULL_GAP, RAMP_LEVELS, FLOOR = 17.3, 19.8, 0.09;
 function Spells:Coeffs(s)
 	if not s.level then return s.coeff, s.coeffTick end

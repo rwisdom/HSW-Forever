@@ -227,6 +227,13 @@ class RestoShamanTests(unittest.TestCase):
             heal(addon, "SPELL_PERIODIC_HEAL", totem, 92)
             self.assertAlmostEqual(seg.t.heal, 0.0186 * 92 / (base + 0.0186 * 200) * crits(0.17))
 
+    def test_riptide_ticks_keep_their_coefficient_at_any_level(self):
+        # In game 2026-12-26, level 60: a tick of rank 1 (learned at 40) healed 182.38 at 384 +Healing and 97.85
+        # at none, (89 + 0.20 x 384) x 1.10. The ramp of Spells:Coeffs would leave 86% of the coefficient: 170.9.
+        _, addon, seg = start("SHAMAN", RESTO, FILES, extra="STUB.level = 60")
+        heal(addon, "SPELL_PERIODIC_HEAL", RIPTIDE, 92)
+        self.assertAlmostEqual(seg.t.heal, 0.2 * 92 / (89 + 0.2 * 200) * crits(0.17))
+
     def test_a_totem_tick_flagged_a_crit_is_taken_out_of_its_total_as_one(self):
         # The totem's ticks crit for one and a half, so its total from the meter holds crit healing. The totem
         # also takes any heal nothing else explains (HealMatcher): another healer's crit counted under it is

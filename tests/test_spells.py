@@ -126,6 +126,8 @@ class DataTests(unittest.TestCase):
             hst = self.get(totem)
             self.assertEqual((hst.coeffTick, hst.canCrit, hst.filler), (0.0186, True, False))
             self.assertIsNone(hst.level)                   # rank 1 read 11 and rank 2 read 12 a tick at level 53: no ramp
+        for riptide in (408521, 1239242, 1239243):         # rank 1 kept the whole 0.20 a tick at level 60: no ramp
+            self.assertIsNone(self.get(riptide).level)
         self.assertEqual(self.get(25914).spellID, 20473)   # Holy Shock R2 heal event -> book id
 
     def test_lookup_tables_and_tracked_buffs(self):

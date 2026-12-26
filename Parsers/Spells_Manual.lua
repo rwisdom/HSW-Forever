@@ -34,6 +34,13 @@ S[18562].level = nil; -- learned at 25, but its size is the HoT's it takes: not 
 -- Not a filler: one stands at a time, for 5 min, so more mana buys no more of its healing, and one
 -- dropped before the pull heals through the fight with no mana spent in it.
 eachRank("Healing Stream Totem", function(s) s.coeffTick = 0.0186; s.level = nil; s.filler = false end);
+-- Riptide, measured in game 2026-12-26 (level 60 shaman, 384 and 0 +Healing, Purification 5/5;
+-- checklist B16): a tick of rank 1, learned at 40, healed 182.38 and 97.85, of rank 2 210.98 and
+-- 126.53, of rank 3 261.42 and 177.08. Each is (base + 0.20 x +Healing) x 1.10 with the table's
+-- base and the whole coefficient (0.200, 0.200, 0.200), where the ramp would leave rank 1 86% of
+-- it (170.9 a tick). Direct heals learned at 40 had lost a tenth of theirs in the run of the day
+-- before. Not known: whether that is Riptide's own, or every HoT's (Spells:Coeffs).
+eachRank("Riptide", function(s) s.level = nil end);
 -- Prayer of Mending keeps coeff 0 (_SP = 0) until measured in game.
 
 --[[----------------------------------------------------------------------------

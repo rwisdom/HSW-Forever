@@ -207,8 +207,9 @@ Consequences and known limits:
   uses the full coefficient while you are at most 17 levels past the level the rank is learned at,
   then less on a straight line over the next 20 levels, down to 9% of it. This is a fit to 29
   coefficients measured on a shaman at levels 42, 53 and 60 (Healing Wave, Lesser Healing Wave,
-  Chain Heal), applied to every class's ranked spells; no HoT and no other class has been measured
-  yet. Healing Stream Totem is left out: its low ranks kept their whole coefficient at level 53.
+  Chain Heal), applied to every class's ranked spells; no other class has been measured yet.
+  Healing Stream Totem and Riptide are left out: their low ranks kept their whole coefficient
+  (at levels 53 and 60). No other HoT has been measured, and those are priced by the fit.
 - Power Word: Shield is credited at cast with its expected size (Classic coefficient); Illumination
   and Water Shield mana is credited on each crit. Water Shield has three globes (four with an item
   that adds one, read off the buff out of combat): a direct heal's crit spends
