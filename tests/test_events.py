@@ -1009,6 +1009,23 @@ class CastTargetProbe(DiscoverLogCase):
             "cast target of Healing Wave (547), out of combat: the sent event named Ann Bam;"
             " UnitSpellTargetName at sent Bob, at start Ann, at succeeded Ann."])
 
+    def test_a_start_event_with_no_cast_guid_is_said_and_no_cast_keeps_its_read(self):
+        # Seen in game 2026-12-25 (level 60 shaman, solo): 8 start events in 218 casts came with no cast GUID
+        # and a cast bar id after the spell, each while a cast of that spell was sent and not over.
+        lua, addon, seg = start(SHAMAN, 264, extra=self.ASK + '; READS = { "Bob", "Bob" }')
+        fire(addon, "UNIT_SPELLCAST_SENT", "player", "Bob Bam", "g1", HW3)
+        fire(addon, "UNIT_SPELLCAST_START", "player", None, HW3, "CastBar-1")
+        fire(addon, "UNIT_SPELLCAST_SUCCEEDED", "player", "g1", HW3)
+        self.assertEqual(self.said(addon), [
+            "start event of Healing Wave (547) with no cast GUID, out of combat: 1 sent and not over, 0 of them started.",
+            "cast target of Healing Wave (547), out of combat: the sent event named Bob Bam;"
+            " UnitSpellTargetName at sent Bob, at start not asked, at succeeded Bob."])
+        fire(addon, "UNIT_SPELLCAST_SENT", "player", "Bob Bam", "g2", HW3)
+        fire(addon, "UNIT_SPELLCAST_START", "player", "g2", HW3)
+        fire(addon, "UNIT_SPELLCAST_START", "player", None, HW3, "CastBar-2")   # a second start event for a cast already started
+        self.assertEqual(self.said(addon)[2], "start event of Healing Wave (547) with no cast GUID, out of combat:"
+                                              " 1 sent and not over, 1 of them started.")
+
     def test_an_attack_is_not_asked_about_and_nothing_is_with_discover_mode_off(self):
         lua, addon, seg = start(SHAMAN, 264, extra=self.ASK + "; READS = {}; " + DESCS)
         fire(addon, "UNIT_SPELLCAST_SENT", "player", "Wolf", "g1", EARTH_SHOCK)

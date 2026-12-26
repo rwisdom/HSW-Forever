@@ -119,10 +119,23 @@ local targetReads = {}; -- the reads of each cast not yet over, by cast GUID
 -- three, and the cast is one line as it succeeds, beside the name the sent event gave. The reads are
 -- kept by cast: a queued cast is sent before the one in flight succeeds. The same line is not said
 -- twice running. An attack is not asked about: its target's name is not wanted.
+-- An event can come with no cast GUID (seen in game 2026-12-25: 8 start events in 218 casts, each
+-- while a cast of that spell was sent and not over; why is not known). No cast's reads can be
+-- found for it, so it is said by itself, with how many casts were waiting and had started.
 function addon:ProbeCastTarget(moment, castGUID, spellID, sentName)
 	if not self.discoverSpells then return end
 	local s = self.Spells:Get(spellID);
 	if not s then return end
+	if not castGUID then
+		local sent, started = 0, 0;
+		for _, r in pairs(targetReads) do
+			sent = sent + 1;
+			if r.start then started = started + 1 end
+		end
+		sayIfNew("cast with no GUID", string.format("%s event of %s (%d) with no cast GUID, %s: %d sent and not over, %d of them started.",
+			moment, s.name, spellID, self.Compat.UnitInCombat("player") and "in combat" or "out of combat", sent, started));
+		return;
+	end
 	local reads = targetReads[castGUID] or {};
 	local over = moment == "succeeded" or moment == "failed";
 	targetReads[castGUID] = not over and reads or nil;
