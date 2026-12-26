@@ -64,13 +64,14 @@ end
 
 -- The +Healing coefficients of `s` at the character's level now: direct, per tick. A rank the
 -- character has outlevelled takes less from +Healing than its tooltip figure. Measured in game on
--- a shaman at levels 42 and 53 (2026-11-26 and 2026-12-15, checklist B9; Healing Wave ranks 1 to
--- 6, Lesser Healing Wave ranks 1 to 4, Chain Heal rank 1: fourteen coefficients): the share left
--- follows the gap between the character's level and the level the rank is learned at. Whole to a
--- gap of 16.5, then down a straight line over 21 levels to a floor of 9%. That is a fit to those
--- fourteen, not the game's own rule: no other class, no HoT and no level above 53 has been
+-- a shaman at levels 42, 53 and 60 (2026-11-26, 2026-12-15 and 2026-12-25, checklist B9; Healing
+-- Wave ranks 1 and 3 to 8, Lesser Healing Wave ranks 1 to 6, Chain Heal ranks 1 to 3: twenty-nine
+-- coefficients): the share left follows the gap between the character's level and the level the
+-- rank is learned at. Whole to a gap of 17.3, then down a straight line over 19.8 levels to a
+-- floor of 9%. That is a fit to those twenty-nine, not the game's own rule (16.5 and 21 levels
+-- until the level 60 run, which read on that ramp too). No other class and no HoT has been
 -- measured, and every class is priced by it all the same.
-local FULL_GAP, RAMP_LEVELS, FLOOR = 16.5, 21, 0.09;
+local FULL_GAP, RAMP_LEVELS, FLOOR = 17.3, 19.8, 0.09;
 function Spells:Coeffs(s)
 	if not s.level then return s.coeff, s.coeffTick end
 	local gap = (UnitLevel("player") or 1) - s.level;

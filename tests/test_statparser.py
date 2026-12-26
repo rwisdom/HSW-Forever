@@ -179,9 +179,9 @@ class Derivatives(unittest.TestCase):
 
     def test_an_outlevelled_rank_is_priced_with_what_is_left_of_its_coefficient(self):
         # Healing Wave R5 (939: coeff .857, base 355, learned at 24) at level 53: 0.366 measured in
-        # game 2026-12-15, 1 - 12.5 / 21 of .857 by the ramp (Spells:Coeffs)
+        # game 2026-12-15, 1 - 11.7 / 19.8 of .857 by the ramp (Spells:Coeffs)
         _, addon, seg = start("SHAMAN", extra="STUB.level = 53")  # SP 200, Nature crit 12%
-        coeff = 0.857 * (1 - 12.5 / 21)
+        coeff = 0.857 * (1 - 11.7 / 19.8)
         heal(addon, "SPELL_HEAL", 939, 355 + coeff * 200)
         self.assertAlmostEqual(seg.t.heal, coeff * 1.06)
 

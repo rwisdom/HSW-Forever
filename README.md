@@ -204,12 +204,11 @@ Consequences and known limits:
   before your cast ends, or between its end and your own heal, can still be counted as one of your
   hits. The total is still yours alone; the stray count only shifts the crit normalisation slightly.
 - A rank you have outlevelled takes less from Healing than its tooltip coefficient says. The addon
-  uses the full coefficient while you are at most 16 levels past the level the rank is learned at,
-  then less on a straight line over the next 21 levels, down to 9% of it. This is a fit to fourteen
-  coefficients measured on a shaman at levels 42 and 53 (Healing Wave, Lesser Healing Wave, Chain
-  Heal), applied to every class's ranked spells; no HoT, no other class and no level above 53 has
-  been measured yet. Healing Stream Totem is left out: its low ranks kept their whole coefficient
-  at level 53.
+  uses the full coefficient while you are at most 17 levels past the level the rank is learned at,
+  then less on a straight line over the next 20 levels, down to 9% of it. This is a fit to 29
+  coefficients measured on a shaman at levels 42, 53 and 60 (Healing Wave, Lesser Healing Wave,
+  Chain Heal), applied to every class's ranked spells; no HoT and no other class has been measured
+  yet. Healing Stream Totem is left out: its low ranks kept their whole coefficient at level 53.
 - Power Word: Shield is credited at cast with its expected size (Classic coefficient); Illumination
   and Water Shield mana is credited on each crit. Water Shield has three globes (four with an item
   that adds one, read off the buff out of combat): a direct heal's crit spends

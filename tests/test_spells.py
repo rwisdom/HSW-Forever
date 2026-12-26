@@ -40,18 +40,19 @@ class SchemaTests(unittest.TestCase):
         self.lua.execute(f"STUB.level = {level}")
         return self.S.Coeffs(self.S, s)
 
-    def test_coefficients_are_whole_until_the_character_is_16_levels_past_the_rank(self):
+    def test_coefficients_are_whole_until_the_character_is_17_levels_past_the_rank(self):
         s = self.define(30, "{ coeff = 0.857, coeffTick = 0.2, level = 24 }")
         self.assertEqual(s.level, 24)
-        for level in (10, 24, 40):                                                 # under the rank's level (tests), at it, 16 past it
+        for level in (10, 24, 41):                                                 # under the rank's level (tests), at it, 17 past it
             self.assertEqual(self.coeffs(s, level), (0.857, 0.2))
 
     def test_coefficients_fall_as_the_character_outlevels_the_rank(self):
-        # In game, a shaman at 42 and at 53 (checklist B9): Healing Wave rank 5, learned at 24, read
-        # 0.77 and 0.366; rank 4, learned at 18, read 0.500 and 0.100. A straight ramp by the gap in
-        # levels: whole to 16.5, gone 21 levels on.
+        # In game, a shaman at 42, 53 and 60 (checklist B9): Healing Wave rank 5, learned at 24, read
+        # 0.77, 0.366 and 0.082; rank 4, learned at 18, read 0.500, 0.100 and 0.087. A straight ramp by
+        # the gap in levels, fitted to the 29 coefficients of the three levels: whole to 17.3, gone 19.8
+        # levels on.
         s = self.define(30, "{ coeff = 0.857, coeffTick = 0.2, level = 24 }")
-        for level, share in ((42, 1 - 1.5 / 21), (53, 1 - 12.5 / 21), (51, 0.5)):
+        for level, share in ((42, 1 - 0.7 / 19.8), (53, 1 - 11.7 / 19.8), (51, 1 - 9.7 / 19.8)):
             coeff, tick = self.coeffs(s, level)
             self.assertAlmostEqual(coeff, 0.857 * share)
             self.assertAlmostEqual(tick, 0.2 * share)
